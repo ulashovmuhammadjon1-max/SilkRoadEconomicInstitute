@@ -62,7 +62,7 @@ export default function SearchDialog({ onClose }: { onClose: () => void }) {
               if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
               if (e.key === "Enter" && results[active]) { window.location.assign(results[active].url); }
             }}
-            placeholder="Search articles, briefs and papers"
+            placeholder="Search articles, papers, briefs and events"
             autoComplete="off"
             role="combobox"
             aria-expanded={results.length > 0}
@@ -92,7 +92,7 @@ export default function SearchDialog({ onClose }: { onClose: () => void }) {
           ))}
         </ul>
         <p className="px-5 py-3 text-xs text-ink-muted" aria-live="polite">
-          {docs === null ? "Loading…" : q.trim().length < 2 ? "Type at least two letters." : `${results.length} result${results.length === 1 ? "" : "s"}`}
+          {docs === null ? "Loading…" : q.trim().length < 2 ? "Type at least two letters." : results.length === 0 ? "No results. Try another word, a topic or an author." : `${results.length} result${results.length === 1 ? "" : "s"}`}
         </p>
       </div>
     </dialog>

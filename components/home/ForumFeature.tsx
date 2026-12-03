@@ -1,57 +1,39 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { getForum } from "@/lib/content";
-import { isPlaceholder, site } from "@/lib/site";
+import { features } from "@/lib/features";
+import { deadlinePassed, EDITION_STATUS_LABEL, getCurrentEdition, stepsOf, type Edition } from "@/lib/server/forum";
+import { site } from "@/lib/site";
 import { Glyph } from "../ornaments/Glyph";
 import { WithPlaceholders } from "../Placeholder";
 
-const STATUS_LABEL = { upcoming: "Planned", open: "Applications open", closed: "Closed" } as const;
-
-export function SubmitButton({ light = false }: { light?: boolean }) {
-  const { current } = getForum();
-  if (current.registrationMode === "site" && current.registrationOpen) {
+export function SubmitButton({ current, light = false }: { current: Edition; light?: boolean }) {
+  if (features.accounts && current.submissionsOpen && !deadlinePassed(current)) {
     return (
-      <Link href="/forum/register" className={`btn ${light ? "btn-primary" : "btn-accent"}`}>
+      <Link href="/forum/submit" className={`btn ${light ? "btn-primary" : "btn-accent"}`}>
         Submit Your Research <Glyph name="arrow" className="arrow" />
       </Link>
     );
   }
-  if (isPlaceholder(site.submissionFormUrl)) {
-    return (
-      <a href={`mailto:${site.email}?subject=${encodeURIComponent(`${current.name}: research submission`)}`} className={`btn ${light ? "btn-primary" : "btn-accent"}`}>
-        Submit by email <Glyph name="mail" className="arrow" />
-      </a>
-    );
-  }
-  if (current.status !== "open") {
-    return (
-      <p className={`inline-flex min-h-12 items-center gap-3 rounded-full border border-dashed px-6 font-mono text-[0.72rem] uppercase tracking-[0.14em] ${light ? "border-turquoise-ink text-turquoise-ink" : "border-turquoise-light/60 text-turquoise-light"}`}>
-        <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-turquoise opacity-60 motion-reduce:hidden" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-turquoise" />
-        </span>
-        Applications opening soon
-      </p>
-    );
-  }
   return (
-    <a href={site.submissionFormUrl} target="_blank" rel="noopener noreferrer" className={`btn ${light ? "btn-primary" : "btn-accent"}`}>
-      Submit Your Research <Glyph name="external" className="arrow" />
+    <a href={`mailto:${site.email}?subject=${encodeURIComponent(`${current.name}: research submission`)}`} className={`btn ${light ? "btn-primary" : "btn-accent"}`}>
+      Submit by email <Glyph name="mail" className="arrow" />
     </a>
   );
 }
 
-export function ForumFeature() {
-  const { current } = getForum();
-  const max = Math.max(...current.rubric.map((r) => r.points));
+export async function ForumFeature() {
+  const current = await getCurrentEdition();
+  const steps = stepsOf(current.requirements);
+  const status = current.submissionsOpen && !deadlinePassed(current) ? "Submissions open" : EDITION_STATUS_LABEL[current.status];
+  const max = Math.max(1, ...current.rubric.map((r) => r.points));
   const total = current.rubric.reduce((s, r) => s + r.points, 0);
   const facts: [string, string][] = [
-    ["Edition", current.edition ?? "First edition"],
-    ["Season", current.season ?? current.name],
-    ["Dates", current.dates],
-    ["Format", "Online"],
-    ["Eligibility", "High school and university students"],
-    ["Status", STATUS_LABEL[current.status]],
+    ["Edition", current.editionLabel || "First edition"],
+    ["Season", current.season || current.name],
+    ["Dates", current.datesText || "To be announced"],
+    ["Format", /online/i.test(current.format) ? "Online" : current.format],
+    ["Eligibility", current.eligibility],
+    ["Status", status],
   ];
   return (
     <section aria-labelledby="forum-title" className="on-dark relative overflow-hidden bg-deep py-24 text-cream lg:py-32">
@@ -74,10 +56,10 @@ export function ForumFeature() {
         <div className="mt-16 grid gap-6 lg:grid-cols-12">
           <div className="rounded-[28px] border border-white/10 bg-midnight/50 p-7 backdrop-blur lg:col-span-7" data-reveal="up">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="font-mono text-label uppercase text-turquoise-light">{current.edition ?? "First edition"}</p>
-              <span className="rounded-full bg-gold/15 px-3 py-1 font-mono text-[0.65rem] uppercase tracking-[0.14em] text-gold">Forthcoming · {STATUS_LABEL[current.status]}</span>
+              <p className="font-mono text-label uppercase text-turquoise-light">{current.editionLabel || "First edition"}</p>
+              <span className="rounded-full bg-gold/15 px-3 py-1 font-mono text-[0.65rem] uppercase tracking-[0.14em] text-gold">{status}</span>
             </div>
-            <p className="mt-4 font-serif text-[clamp(2.6rem,6vw,4.5rem)] leading-none text-cream">{current.season ?? current.name}</p>
+            <p className="mt-4 font-serif text-[clamp(2.6rem,6vw,4.5rem)] leading-none text-cream">{current.season || current.name}</p>
             <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3">
               {facts.slice(2).map(([k, v]) => (
                 <div key={k} className="border-t border-white/10 pt-3">
@@ -92,7 +74,7 @@ export function ForumFeature() {
           <div className="rounded-[28px] border border-white/10 bg-midnight/30 p-7 lg:col-span-5" data-reveal="up" style={{ "--d": "120ms" } as CSSProperties}>
             <p className="font-mono text-label uppercase text-turquoise-light">Research themes</p>
             <ul className="mt-5 flex flex-wrap gap-2">
-              {(current.tags ?? current.themes).map((t, i) => (
+              {current.themes.map((t, i) => (
                 <li key={t} data-reveal="fade" style={{ "--d": `${200 + i * 70}ms` } as CSSProperties}>
                   <Link
                     href="/forum#themes"
@@ -107,12 +89,12 @@ export function ForumFeature() {
         </div>
 
         {/* Steps */}
-        {current.steps && current.steps.length > 0 && (
+        {steps.length > 0 && (
           <div className="mt-20">
             <p className="font-mono text-label uppercase text-turquoise-light">How it works</p>
             <ol className="relative mt-8 grid gap-6 md:grid-cols-4">
               <span aria-hidden="true" className="absolute left-0 right-0 top-[19px] hidden h-px origin-left bg-turquoise/40 md:block" data-reveal="bar" />
-              {current.steps.map((s, i) => (
+              {steps.map((s, i) => (
                 <li key={s.title} className="relative" data-reveal="up" style={{ "--d": `${150 + i * 150}ms` } as CSSProperties}>
                   <span className="relative z-10 inline-flex h-10 items-center rounded-full border border-turquoise bg-deep px-4 font-mono text-xs text-turquoise-light">Step 0{i + 1}</span>
                   <p className="mt-5 font-serif text-h3 text-cream">{s.title}</p>
@@ -169,7 +151,7 @@ export function ForumFeature() {
         </div>
 
         <div className="mt-14 flex flex-col gap-4 sm:flex-row sm:items-center">
-          <SubmitButton />
+          <SubmitButton current={current} />
           <Link href="/forum" className="btn border border-cream/30 text-cream hover:border-cream hover:bg-cream hover:text-midnight">
             Full forum details <Glyph name="arrow" className="arrow" />
           </Link>

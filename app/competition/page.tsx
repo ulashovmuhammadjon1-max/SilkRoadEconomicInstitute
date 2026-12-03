@@ -1,8 +1,12 @@
-import { requireSiteAccount } from "@/lib/server/comp/gate";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { features } from "@/lib/features";
+import { getUser } from "@/lib/server/session";
+import { getCriteria, totalMax } from "@/lib/server/comp/criteria";
+import { getMyTeamForUser, TEAM_STATUS_LABEL } from "@/lib/server/comp/membership";
 import type { CSSProperties } from "react";
 import { query } from "@/lib/server/db";
-import { compEnabled, getSettings } from "@/lib/server/comp/core";
+import { compEnabled, getRounds, getSettings } from "@/lib/server/comp/core";
 import { teamColor } from "@/lib/comp/ui";
 import { getTeam } from "@/lib/content";
 
@@ -11,7 +15,8 @@ type ShownPerson = { id: string; kind: string; name: string; title: string; phot
 type Person = { id: string; kind: "founder" | "judge"; name: string; title: string; photo_id: string | null };
 
 export default async function CompetitionHome() {
-  await requireSiteAccount("/competition");
+  if (!features.accounts) notFound();
+  const user = await getUser();
   const enabled = compEnabled();
   const settings = enabled ? await getSettings() : null;
   const maxTeams = settings?.max_teams ?? 10;
@@ -19,8 +24,37 @@ export default async function CompetitionHome() {
   const teamsRegistered = enabled ? Number((await query<{ c: string }>("select count(*) c from comp_teams where status='registered'"))[0].c) : 0;
   const siteFounder = getTeam()[0];
   const people = enabled ? await query<Person>("select id, kind, name, title, photo_id from comp_people order by kind, sort, created_at") : [];
-  const open = enabled && settings!.registration_open && teamsRegistered < maxTeams;
+  const regOpen = enabled && settings!.registration_open;
   const spots = Math.max(0, maxTeams - teamsRegistered);
+  const open = regOpen;
+  const mine = user && enabled ? await getMyTeamForUser(user.id) : null;
+  const criteria = enabled ? await getCriteria() : [];
+  const caseMax = totalMax(criteria);
+  const rounds = enabled ? await getRounds(settings!) : [];
+  const signed = enabled ? Number((await query<{ c: string }>("select count(*) c from comp_people where kind = 'founder' and signature_id is not null"))[0].c) > 0 : false;
+  const notices = enabled
+    ? await query<{ id: number; title: string; body: string; link: string }>(
+        "select id, title, body, link from site_announcements where active and placement in ('competition','all') order by created_at desc limit 4",
+      ).catch(() => [])
+    : [];
+  const status = !settings
+    ? "Registration opens soon"
+    : settings.results_published
+      ? "Completed · results published"
+      : settings.status === "ended" || (rounds.length > 0 && rounds.every((r) => r.stage === "completed"))
+        ? "Completed"
+        : settings.status === "live" || settings.status === "paused"
+          ? "In progress"
+          : !settings.registration_open
+            ? "Registration closed"
+            : spots === 0
+              ? "Full · waiting list open"
+              : "Registration open";
+  const cta = mine
+    ? { href: "/competition/team", label: "Go to my team" }
+    : user
+      ? { href: "/competition/register", label: spots === 0 ? "Join the waiting list" : "Register your team" }
+      : { href: "/signup?next=/competition/register", label: "Create an account to register" };
 
   const stats = [
     { n: maxTeams, label: "Teams", color: "bg-pop-orange" },
@@ -49,20 +83,32 @@ export default async function CompetitionHome() {
               Three economic challenges. Ten competing teams. One opportunity to turn ideas into impactful policy solutions.
             </p>
             <div className="pop-in mt-9 flex flex-col gap-4 sm:flex-row" style={{ "--d": "260ms" } as CSSProperties}>
-              {open ? (
-                <Link href="/competition/register" className="pop-btn pop-btn-orange justify-center text-base">
-                  Join the Competition <span aria-hidden="true">→</span>
+              {open || mine ? (
+                <Link href={cta.href} className="pop-btn pop-btn-orange justify-center text-base">
+                  {cta.label} <span aria-hidden="true">→</span>
                 </Link>
               ) : (
-                <span className="pop-btn justify-center bg-pop-line text-pop-ink">{enabled ? "Registration is full" : "Registration opens soon"}</span>
+                <span className="pop-btn justify-center bg-pop-line text-pop-ink">{status}</span>
               )}
               <a href="#format" className="pop-btn pop-btn-ghost justify-center">
                 Explore the Competition
               </a>
             </div>
             <p className="pop-in mt-6 text-sm font-semibold text-pop-muted" style={{ "--d": "320ms" } as CSSProperties}>
+              <span data-testid="comp-status" className="mr-2 rounded-full bg-pop-ink px-3 py-1 text-white">{status}</span>
               {enabled ? `${spots} of ${maxTeams} team places left · ${settings!.event_date}` : "Registration takes less than a minute."}
             </p>
+            {settings?.results_published && (
+              <Link href="/competition/results" className="mt-3 inline-block text-sm font-bold underline underline-offset-4">
+                See the results →
+              </Link>
+            )}
+            {mine && (
+              <p className="mt-3 text-sm font-semibold">
+                Your team: {mine.name} <span className="font-mono">{mine.teamCode}</span> · {TEAM_STATUS_LABEL[mine.status]}
+              </p>
+            )}
+            {!user && <p className="mt-3 text-sm text-pop-muted">Registration needs a free SREI account. Already have one? <Link href="/signin?next=/competition/register" className="font-semibold underline underline-offset-4">Sign in</Link>.</p>}
           </div>
 
           {/* Hero collage */}
@@ -171,6 +217,86 @@ export default async function CompetitionHome() {
         </div>
       </section>
 
+      {notices.length > 0 && (
+        <section aria-labelledby="notices-title" className="py-12">
+          <div className="page">
+            <h2 id="notices-title" className="pop-label !text-pop-orange-ink">Announcements</h2>
+            <ul className="mt-4 grid gap-4 md:grid-cols-2">
+              {notices.map((n) => (
+                <li key={n.id} className="pop-card p-5">
+                  <p className="text-lg font-extrabold">{n.title}</p>
+                  {n.body && <p className="mt-1 text-pop-muted">{n.body}</p>}
+                  {n.link && <Link href={n.link} className="mt-2 inline-block text-sm font-semibold underline underline-offset-4">Read more</Link>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {/* RULES, ELIGIBILITY, JUDGING */}
+      <section id="rules" aria-labelledby="rules-title" className="py-20 lg:py-28">
+        <div className="page grid gap-6 lg:grid-cols-3">
+          <div className="pop-card p-7">
+            <h2 id="rules-title" className="text-2xl font-black">Who can take part</h2>
+            <ul className="mt-4 space-y-2 text-pop-muted">
+              <li>High school and university students from any country.</li>
+              <li>Teams of exactly three. One person registers the whole team and chooses a team leader.</li>
+              <li>Every participant needs a free SREI account to open the team page.</li>
+              <li>Up to {maxTeams} teams. When places are full, new teams join a waiting list.</li>
+            </ul>
+          </div>
+          <div className="pop-card p-7">
+            <h2 className="text-2xl font-black">How it works</h2>
+            <ul className="mt-4 space-y-2 text-pop-muted">
+              <li>Three economic cases, solved one after another.</li>
+              <li>{minutes} minutes of team discussion per case, in a shared online workspace. The timer is run by the organizers.</li>
+              <li>The team leader submits the written recommendation and presents it to the judges.</li>
+              <li>On the day, the organizers announce a competition code that lets your team in.</li>
+              <li>{signed ? "Every participant receives a certificate signed by the founder." : "Every participant receives a certificate from the institute."}</li>
+            </ul>
+          </div>
+          <div className="pop-card p-7">
+            <h2 className="text-2xl font-black">Judging criteria</h2>
+            {criteria.length > 0 ? (
+              <>
+                <ul className="mt-4 space-y-2" data-testid="criteria-list">
+                  {criteria
+                    .filter((c) => c.max > 0)
+                    .map((c) => (
+                      <li key={c.key} className="flex justify-between gap-4">
+                        <span className="text-pop-muted">{c.label}</span>
+                        <span className="font-mono font-bold">{c.max}</span>
+                      </li>
+                    ))}
+                </ul>
+                <p className="mt-4 text-sm text-pop-muted">Each case is scored out of {caseMax}. A case&rsquo;s score is the average of the judges&rsquo; scores; the overall score is the sum of the three cases.</p>
+              </>
+            ) : (
+              <p className="mt-4 text-pop-muted">The judging criteria are published here before registration opens.</p>
+            )}
+          </div>
+        </div>
+        <div className="page mt-12">
+          <h2 className="text-3xl font-black tracking-tight">Questions</h2>
+          <dl className="mt-6 grid gap-4 md:grid-cols-2">
+            {[
+              { q: "Do we need to prepare anything?", a: "No preparation is needed. The cases are new and are shown only on the day. Basic economics and clear thinking are enough." },
+              { q: "Does it cost anything?", a: "No. The competition is free." },
+              { q: "When is it?", a: `${settings?.event_date ?? "The date is announced here"}. The exact schedule is shared with registered teams through announcements and notifications.` },
+              { q: "Can we change team members later?", a: "Contact the organizers before the competition. Each person can be in one team only." },
+              { q: "How do my teammates join?", a: "After registering, your team page shows a private invite link. Each teammate opens it, signs in to their own SREI account and chooses their name." },
+              { q: "What if registration is full?", a: "You can still register: your team goes onto the waiting list and is notified if a place becomes free." },
+            ].map((f) => (
+              <div key={f.q} className="pop-card p-6">
+                <dt className="font-extrabold">{f.q}</dt>
+                <dd className="mt-2 text-pop-muted">{f.a}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
       {/* PEOPLE */}
       <section id="people" aria-labelledby="people-title" className="bg-pop-paper py-20 lg:py-28">
         <div className="page">
@@ -225,13 +351,13 @@ export default async function CompetitionHome() {
             <div aria-hidden="true" className="absolute -bottom-16 right-32 h-40 w-40 rounded-full bg-pop-coral" />
             <div className="relative max-w-2xl">
               <h2 className="text-4xl font-black leading-[1] tracking-tight md:text-6xl">Got two teammates? You&rsquo;re ready.</h2>
-              <p className="mt-5 text-lg font-medium">Register your team of three in under a minute. No emails to confirm, no waiting.</p>
-              {open ? (
-                <Link href="/competition/register" className="pop-btn pop-btn-ink mt-8">
-                  Register your team <span aria-hidden="true">→</span>
+              <p className="mt-5 text-lg font-medium">Register your team of three in under a minute. No emails to confirm.</p>
+              {open || mine ? (
+                <Link href={cta.href} className="pop-btn pop-btn-ink mt-8">
+                  {cta.label} <span aria-hidden="true">→</span>
                 </Link>
               ) : (
-                <p className="mt-8 inline-flex rounded-full bg-pop-ink px-6 py-3 font-bold text-white">{enabled ? "Registration is full or closed" : "Registration opens soon"}</p>
+                <p className="mt-8 inline-flex rounded-full bg-pop-ink px-6 py-3 font-bold text-white">{status}</p>
               )}
             </div>
           </div>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { teamColor } from "@/lib/comp/ui";
 import { query } from "@/lib/server/db";
 import { getRounds, getSettings, requireJudge } from "@/lib/server/comp/core";
+import { getCriteria, totalMax } from "@/lib/server/comp/criteria";
 
 export const metadata: Metadata = { title: "Judging", robots: { index: false } };
 
@@ -12,6 +13,7 @@ export default async function JudgeHome() {
   const rounds = await getRounds(settings);
   const teams = await query<{ id: string; name: string; color: number }>("select id, name, color from comp_teams where status = 'registered' order by created_at");
   const subs = await query<{ team_id: string; round_number: number; presentation_done: boolean }>("select team_id, round_number, presentation_done from comp_submissions");
+  const maxTotal = totalMax(await getCriteria());
   const mine = await query<{ team_id: string; round_number: number; total: number }>("select team_id, round_number, total from comp_scores where judge_id = $1", [s.judgeId]);
   const myTotals = teams.map((t) => ({ t, sum: mine.filter((m) => m.team_id === t.id).reduce((a, b) => a + b.total, 0), n: mine.filter((m) => m.team_id === t.id).length }));
   return (
@@ -47,7 +49,7 @@ export default async function JudgeHome() {
                       return (
                         <td key={r.round} className="px-3 py-2">
                           <Link href={`/competition/judge/${t.id}/${r.round}`} className={`block rounded-xl px-3 py-2 transition hover:-translate-y-0.5 ${sc ? "bg-pop-teal/20" : sub ? "bg-pop-yellow/40" : "bg-pop-cream"}`}>
-                            <span className="block font-bold">{sc ? `${sc.total} / 100` : sub ? "Score now" : "Open"}</span>
+                            <span className="block font-bold">{sc ? `${sc.total} / ${maxTotal}` : sub ? "Score now" : "Open"}</span>
                             <span className="text-xs text-pop-muted">{sub ? (sub.presentation_done ? "Submitted · presented" : "Submitted") : "No submission yet"}</span>
                           </Link>
                         </td>

@@ -136,11 +136,11 @@ test("feeds, search index, citation files and sitemap respond", async ({ request
 });
 
 test("Decap CMS admin still loads with a valid config", async ({ page, request }) => {
-  const r = await request.get("/admin/config.yml");
+  const r = await request.get("/cms/config.yml");
   expect(r.status()).toBe(200);
   const cfg = yaml.load(await r.text()) as { collections: { name: string }[] };
-  expect(cfg.collections.map((c) => c.name)).toEqual(["briefs", "papers", "articles", "settings"]);
-  expect(fs.existsSync("public/admin/index.html")).toBe(true);
-  await page.goto("/admin");
+  expect(cfg.collections.map((c) => c.name)).toEqual(["settings"]);
+  expect(fs.existsSync("public/cms/index.html")).toBe(true);
+  await page.goto("/cms");
   await expect(page.getByText("Login with GitHub")).toBeVisible({ timeout: 30_000 });
 });

@@ -1,18 +1,16 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { ARTICLE_PARTS, getAllArticles, getAllBriefs } from "@/lib/content";
+import { featuredPosts, listBriefs, listPosts } from "@/lib/server/posts";
 import { formatDate } from "@/lib/format";
 import { BRIEF_TAGS } from "@/lib/tags";
 import { Glyph } from "../ornaments/Glyph";
 import { BriefsFilter } from "./BriefsFilter";
 
-const partTitle = (key: string) => ARTICLE_PARTS.find((p) => p.key === key)?.title ?? "";
-
-export function BriefsFeature() {
-  const briefs = getAllBriefs().map((b) => ({ slug: b.slug, title: b.title, date: formatDate(b.date), summary: b.summary, tags: b.tags }));
-  const articles = getAllArticles();
-  const [lead, ...rest] = articles;
-  const more = rest.slice(0, 5);
+export async function BriefsFeature() {
+  const briefs = (await listBriefs()).map((b) => ({ slug: b.slug, title: b.title, date: formatDate(b.date), summary: b.summary, tags: b.tags }));
+  const articles = [...(await listPosts("article"))].sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9));
+  const lead = (await featuredPosts(1)).find((p) => p.kind === "article") ?? articles[0];
+  const more = articles.filter((a) => a.slug !== lead?.slug).slice(0, 5);
   return (
     <section aria-labelledby="briefs-title" className="relative overflow-hidden bg-sand-soft py-24 lg:py-32">
       <div className="page">
@@ -36,11 +34,11 @@ export function BriefsFeature() {
               className="group relative flex flex-col rounded-[32px] bg-midnight p-7 text-cream transition-transform duration-500 hover:-translate-y-1 lg:col-span-7 md:p-9"
               data-reveal="rise"
             >
-              <p className="font-mono text-label uppercase text-gold">Article {String(lead.number).padStart(2, "0")} · {partTitle(lead.part)}</p>
+              <p className="font-mono text-label uppercase text-gold">Featured article{lead.category ? ` · ${lead.category.name}` : ""}</p>
               <h3 className="mt-5 max-w-[22ch] font-serif text-h2 text-cream">{lead.title}</h3>
               <p className="mt-5 max-w-xl text-lg text-cream/80">{lead.summary}</p>
               <p className="mt-auto flex items-center gap-3 pt-10 font-mono text-xs uppercase tracking-[0.12em] text-cream/60">
-                {Math.max(1, Math.round(lead.words / 220))} min read
+                {lead.readingMinutes} min read
                 <span className="ml-auto inline-flex items-center gap-2 text-turquoise-light">
                   Read the article <Glyph name="arrow" className="transition-transform duration-500 group-hover:translate-x-1" />
                 </span>
@@ -63,7 +61,7 @@ export function BriefsFeature() {
                   {more.map((a) => (
                     <li key={a.slug}>
                       <Link href={`/articles/${a.slug}`} className="group flex items-baseline gap-4 py-4">
-                        <span className="font-mono text-xs text-coral-ink">{String(a.number).padStart(2, "0")}</span>
+                        <span className="font-mono text-xs text-coral-ink">{a.number ? String(a.number).padStart(2, "0") : "·"}</span>
                         <span className="flex-1 font-serif text-lg leading-snug text-midnight group-hover:underline">{a.title}</span>
                       </Link>
                     </li>

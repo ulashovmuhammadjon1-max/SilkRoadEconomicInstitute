@@ -4,7 +4,7 @@ const PORT = Number(process.env.PORT ?? 3210);
 
 export default defineConfig({
   testDir: "e2e",
-  testIgnore: ["accounts/**", "competition/**"],
+  testIgnore: ["accounts/**", "competition/**", "platform/**"],
   timeout: 60_000,
   fullyParallel: true,
   reporter: [["list"]],

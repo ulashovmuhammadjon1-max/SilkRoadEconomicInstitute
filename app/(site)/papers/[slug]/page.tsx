@@ -2,27 +2,34 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ViewTransition, type CSSProperties } from "react";
+import { features } from "@/lib/features";
 import { CiteBox } from "@/components/CiteBox";
+import { SaveButton } from "@/components/member/SaveButton";
+import { ViewTracker } from "@/components/member/ViewTracker";
 import { Mdx } from "@/components/Mdx";
 import { RevealLines } from "@/components/motion/RevealLines";
 import { Glyph } from "@/components/ornaments/Glyph";
 import { EmblemPapers } from "@/components/ornaments/Ornaments";
 import { WithPlaceholders } from "@/components/Placeholder";
 import { citeApa, citeBibtex, citeChicago, citeSimple } from "@/lib/cite";
-import { getAllPapers, getPaper } from "@/lib/content";
+import { asPaper, getPost, listPapers } from "@/lib/server/posts";
 import { formatDate, joinNames } from "@/lib/format";
 import { absoluteUrl, site } from "@/lib/site";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export const dynamicParams = false;
+export const revalidate = 300;
+async function getPaper(slug: string) {
+  const p = await getPost("paper", slug);
+  return p ? asPaper(p) : undefined;
+}
 
-export function generateStaticParams() {
-  return getAllPapers().map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  return (await listPapers()).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const paper = getPaper((await params).slug);
+  const paper = await getPaper((await params).slug);
   if (!paper) return {};
   const description = paper.abstract.startsWith("[")
     ? `SREI Working Paper No. ${paper.paperNumber} by ${joinNames(paper.authors)}.`
@@ -47,7 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function PaperPage({ params }: Props) {
-  const paper = getPaper((await params).slug);
+  const paper = await getPaper((await params).slug);
   if (!paper) notFound();
 
   const meta: [string, React.ReactNode][] = [
@@ -179,6 +186,13 @@ export default async function PaperPage({ params }: Props) {
         )}
 
         <div className="col-span-12 lg:col-span-7 lg:col-start-3">
+          {features.accounts && (
+            <div className="mb-8 flex flex-wrap items-center gap-3">
+              <ViewTracker kind="paper" slug={paper.slug} />
+              <SaveButton kind="paper" slug={paper.slug} className="text-midnight" />
+              <span className="text-sm text-ink-muted">Keep this paper in your library.</span>
+            </div>
+          )}
           <CiteBox
             slug={paper.slug}
             paperNumber={paper.paperNumber}

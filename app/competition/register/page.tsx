@@ -5,11 +5,13 @@ import { redirect } from "next/navigation";
 import { RegisterForm } from "@/components/comp/RegisterForm";
 import { query } from "@/lib/server/db";
 import { compEnabled, getSession, getSettings } from "@/lib/server/comp/core";
+import { getMyTeamForUser } from "@/lib/server/comp/membership";
 
 export const metadata: Metadata = { title: "Register your team" };
 
 export default async function RegisterPage() {
   const { user, profile } = await requireSiteAccount("/competition/register");
+  if (compEnabled() && (await getMyTeamForUser(user.id))) redirect("/competition/team");
   if (!compEnabled()) {
     return (
       <section className="page py-24">
@@ -23,7 +25,8 @@ export default async function RegisterPage() {
   const settings = await getSettings();
   const taken = Number((await query<{ c: string }>("select count(*) c from comp_teams where status='registered'"))[0].c);
   const spots = Math.max(0, settings.max_teams - taken);
-  const closed = !settings.registration_open || spots === 0;
+  const closed = !settings.registration_open;
+  const full = spots === 0;
   return (
     <section className="page grid-12 gap-y-10 py-12 md:py-20">
       <div className="col-span-12 lg:col-span-4">
@@ -33,7 +36,7 @@ export default async function RegisterPage() {
         </h1>
         <p className="mt-5 text-lg text-pop-muted">One person registers all three members. You&rsquo;ll land in your private team dashboard right away, with a link to share with your teammates.</p>
         <ul className="mt-8 space-y-3 font-semibold">
-          {["No email confirmation", "No waiting for approval", "Takes under a minute"].map((t) => (
+          {["No email confirmation", settings.require_approval ? "The organizers approve each team" : "No waiting for approval", "Takes under a minute"].map((t) => (
             <li key={t} className="flex items-center gap-3">
               <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-pop-teal text-sm text-pop-ink">✓</span>
               {t}
@@ -48,11 +51,18 @@ export default async function RegisterPage() {
       <div className="pop-card col-span-12 p-6 md:p-10 lg:col-span-7 lg:col-start-6">
         {closed ? (
           <div role="status">
-            <p className="text-2xl font-black">{spots === 0 ? `All ${settings.max_teams} team places are taken.` : "Registration is closed."}</p>
+            <p className="text-2xl font-black">Registration is closed.</p>
             <p className="mt-2 text-pop-muted">Follow the announcements for any changes.</p>
           </div>
         ) : (
-          <RegisterForm spots={spots} defaults={{ member1: profile.full_name, email: user.email }} />
+          <>
+            {full && (
+              <p role="status" className="mb-6 rounded-2xl bg-pop-yellow p-4 font-semibold text-pop-ink">
+                All {settings.max_teams} team places are taken. You can still register: your team joins the waiting list and moves up if a place becomes free.
+              </p>
+            )}
+            <RegisterForm spots={spots} defaults={{ member1: profile.full_name, email: user.email }} />
+          </>
         )}
       </div>
     </section>

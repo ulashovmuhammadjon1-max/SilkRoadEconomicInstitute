@@ -1,0 +1,20 @@
+/* Admin dashboard tables (plain CSS so it does not depend on the site stylesheet). */
+.admin-table th {
+  padding: 0.7rem 0.9rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #5a6170;
+  border-bottom: 2px solid #101b33;
+  white-space: nowrap;
+}
+.admin-table td {
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid #ede7d9;
+  vertical-align: top;
+}
+.admin-table tbody tr:hover td {
+  background: #fbfaf5;
+}

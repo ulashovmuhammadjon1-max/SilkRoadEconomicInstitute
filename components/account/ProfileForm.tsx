@@ -63,7 +63,7 @@ export function ProfileForm({ initial, email, mode, next = "" }: { initial: Init
       }
       if (r.created) track("account_created");
       setSaved(true);
-      if (mode === "setup") router.push(next || "/account?welcome=1");
+      if (mode === "setup") router.push(next || "/dashboard?welcome=1");
       else router.refresh();
     });
   }
@@ -89,7 +89,7 @@ export function ProfileForm({ initial, email, mode, next = "" }: { initial: Init
         <input id="fullName" autoComplete="name" value={v.fullName ?? ""} onChange={set("fullName")} className={inputCls} {...err("fullName")} />
       </Field>
       <div className="grid gap-7 sm:grid-cols-2">
-        <Field id="country" label="Country" error={errors.country}>
+        <Field id="country" label="Country" optional error={errors.country}>
           <select id="country" autoComplete="country" value={v.country ?? ""} onChange={set("country")} className={inputCls} {...err("country")}>
             <option value="">Choose…</option>
             {countries.map((c) => (
@@ -99,7 +99,7 @@ export function ProfileForm({ initial, email, mode, next = "" }: { initial: Init
             ))}
           </select>
         </Field>
-        <Field id="educationLevel" label="Level of study" error={errors.educationLevel}>
+        <Field id="educationLevel" label="Level of study" optional error={errors.educationLevel}>
           <select id="educationLevel" value={v.educationLevel ?? ""} onChange={set("educationLevel")} className={inputCls} {...err("educationLevel")}>
             <option value="">Choose…</option>
             <option value="high_school">High school</option>
@@ -108,7 +108,7 @@ export function ProfileForm({ initial, email, mode, next = "" }: { initial: Init
           </select>
         </Field>
       </div>
-      <Field id="institution" label="School or university" error={errors.institution}>
+      <Field id="institution" label="School or university" optional error={errors.institution}>
         <input id="institution" autoComplete="organization" value={v.institution ?? ""} onChange={set("institution")} className={inputCls} {...err("institution")} />
       </Field>
       <Field id="birthYear" label="Year of birth" hint={`Only used to check that you are ${MIN_AGE} or older, and whether we need a parent's or guardian's agreement.`} error={errors.birthYear}>
@@ -165,7 +165,7 @@ export function ProfileForm({ initial, email, mode, next = "" }: { initial: Init
       )}
       <div className="flex flex-wrap items-center gap-4">
         <button type="submit" disabled={pending} className="btn btn-primary disabled:opacity-60">
-          {pending ? "Saving…" : mode === "setup" ? "Create my profile" : "Save changes"} <Glyph name="arrow" className="arrow" />
+          {pending ? "Saving…" : mode === "setup" ? "Continue" : "Save changes"} <Glyph name="arrow" className="arrow" />
         </button>
         <p aria-live="polite" className="text-sm text-ink-soft">
           {saved && mode === "edit" ? "Saved." : ""}

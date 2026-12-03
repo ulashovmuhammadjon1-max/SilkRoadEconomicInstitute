@@ -12,7 +12,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
   const { k = "" } = await searchParams;
   await requireSiteAccount(`/competition/join/${encodeURIComponent(team)}?k=${encodeURIComponent(k)}`);
   const ok = compEnabled() && /^[0-9a-f-]{36}$/.test(team) && k.length > 10;
-  const t = ok ? (await query<{ name: string }>("select name from comp_teams where id = $1 and join_key = $2 and status = 'registered'", [team, k]))[0] : undefined;
+  const t = ok ? (await query<{ name: string }>("select name from comp_teams where id = $1 and join_key = $2 and status in ('registered','pending','waitlist')", [team, k]))[0] : undefined;
   if (!t) {
     return (
       <section className="page py-24">

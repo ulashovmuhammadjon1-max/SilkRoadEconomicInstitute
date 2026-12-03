@@ -12,6 +12,8 @@ import { WhyCentralAsia } from "@/components/home/WhyCentralAsia";
 import { MapDefs } from "@/components/map/MapSvg";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 
+export const revalidate = 300;
+
 export default function HomePage() {
   return (
     <MotionProvider>

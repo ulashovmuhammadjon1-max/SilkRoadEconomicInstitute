@@ -19,7 +19,9 @@ async function wipe() {
     "truncate comp_certificates, comp_scores, comp_submissions, comp_workspaces, comp_announcements, comp_sessions, comp_members, comp_teams, comp_judges, comp_people, comp_images restart identity cascade",
   );
   await db.query(
-    "update comp_settings set access_code_hash = null, code_active = false, code_required = true, status = 'setup', results_finalized = false, results_published = false, registration_open = true, max_teams = 10",
+    `update comp_settings set access_code_hash = null, code_active = false, code_required = true, status = 'setup', results_finalized = false,
+       results_published = false, registration_open = true, require_approval = false, max_teams = 10,
+       criteria = '[{"key":"understanding","label":"Understanding of the economic problem","max":20},{"key":"reasoning","label":"Economic reasoning and analytical depth","max":25},{"key":"feasibility","label":"Feasibility of proposed policies","max":25},{"key":"creativity","label":"Creativity and originality","max":15},{"key":"presentation","label":"Presentation and communication","max":15}]'`,
   );
   await db.query("update comp_rounds set stage = 'locked', timer_ends_at = null, paused_remaining_ms = null, presentation_ends_at = null");
   await db.query("delete from rate_limits where key like 'comp-%'");
@@ -37,20 +39,14 @@ async function open(browser: Browser, name: string) {
 }
 
 let n = 0;
-/** Creates an SREI account (no email confirmation) for whoever is using this page. */
+/** Creates an SREI account in one step (no email confirmation) and lands on `next`. */
 async function signUp(page: Page, name: string, next = "/competition/register") {
-  await page.goto(next);
-  await expect(page).toHaveURL(/\/signup\?next=/);
+  await page.goto(`/signup?next=${encodeURIComponent(next)}`);
   await page.locator("#name").fill(name);
   await page.locator("#email").fill(`student${++n}-${Date.now()}@comp-test.example`);
   await page.locator("#password").fill("student-password-1");
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/account\/setup\?next=/);
-  await page.locator("#country").selectOption("UZ");
-  await page.locator("#educationLevel").selectOption("high_school");
-  await page.locator("#institution").fill("Test School");
   await page.locator("#birthYear").fill("2006");
-  await page.getByRole("button", { name: "Create my profile" }).click();
+  await page.getByRole("button", { name: "Create account" }).click();
   const target = new URL(next, "http://x").pathname;
   await page.waitForURL((u) => u.pathname === target);
 }
@@ -84,31 +80,35 @@ test.afterAll(async () => {
   await db.end();
 });
 
-test("the competition is hidden until you sign up", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("header").getByRole("link", { name: "Case Competition" })).toHaveCount(0);
-  for (const url of ["/competition", "/competition/register", "/competition/team", "/competition/results"]) {
-    await page.goto(url);
-    await expect(page, url).toHaveURL(/\/signup\?next=/);
-  }
-  await expect(page.getByRole("heading", { name: /join the Case Competition/ })).toBeVisible();
-  // Organizer and judge logins stay reachable.
-  await page.goto("/competition/organizer/login");
-  await expect(page.getByLabel("Organizer password")).toBeVisible();
-});
-
-test("after sign-up the competition appears; homepage has no placeholders", async ({ browser }) => {
-  const page = await open(browser, "viewer");
-  await signUp(page, "Viewer Student", "/competition");
-  await page.goto("/");
-  await expect(page.locator("header nav").getByRole("link", { name: "Case Competition" }).first()).toBeAttached();
+test("visitors see the public competition page; registering needs an account", async ({ page }) => {
   await page.goto("/competition");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByTestId("comp-status")).toHaveText("Registration open");
+  await expect(page.getByRole("link", { name: /Create an account to register/ }).first()).toHaveAttribute("href", /\/signup\?next=%2Fcompetition%2Fregister|\/signup\?next=\/competition\/register/);
+  // Judging criteria come from the organizer's settings.
+  await expect(page.getByTestId("criteria-list").locator("li")).toHaveCount(5);
   const text = await page.locator("main").innerText();
   expect(text).not.toMatch(/\[[^\]]{2,60}\]/);
   expect(text).not.toMatch(/coming soon/i);
   await expect(page.getByText("Muhammadjon Ulashov")).toBeVisible();
   await expect(page.getByText("Founder and Organizer").first()).toBeVisible();
+  // Participant pages still need an account.
+  for (const url of ["/competition/register", "/competition/team"]) {
+    await page.goto(url);
+    await expect(page, url).toHaveURL(/\/signup\?next=/);
+  }
+  // Results are public, but only once published.
+  await page.goto("/competition/results");
+  await expect(page.getByRole("heading", { name: "Results are being reviewed." })).toBeVisible();
+  // Organizer and judge logins stay reachable.
+  await page.goto("/competition/organizer/login");
+  await expect(page.getByLabel("Organizer password")).toBeVisible();
+});
+
+test("after sign-up the call to action changes to registering", async ({ browser }) => {
+  const page = await open(browser, "viewer");
+  await signUp(page, "Viewer Student", "/competition");
+  await expect(page.getByRole("link", { name: /Register your team/ }).first()).toBeVisible();
 });
 
 test("1–4 · register with no verification and land on the private dashboard", async ({ browser }) => {
@@ -116,6 +116,7 @@ test("1–4 · register with no verification and land on the private dashboard",
   await register(a, "Silk Traders", ["Aziza Karimova", "Bekzod Rakhimov", "Dilnoza Yusupova"], 1);
   await expect(a).toHaveURL(/\/competition\/team\?welcome=1/);
   await expect(a.getByText("Silk Traders").first()).toBeVisible();
+  await expect(a.getByTestId("team-code")).toHaveText(/^SREI-\d{3}$/);
   // Nothing to confirm: the team exists and is active immediately.
   const { rows } = await db.query("select status from comp_teams where name = 'Silk Traders'");
   expect(rows[0].status).toBe("registered");
@@ -158,6 +159,20 @@ test("8 · second team registers", async ({ browser }) => {
   const t = await open(browser, "b1");
   await register(t, "Caravan Economists", ["Farrukh Tursunov", "Gulnora Saidova", "Jasur Ergashev"], 2);
   await expect(t).toHaveURL(/\/competition\/team/);
+});
+
+test("8b · when every place is taken, a new team joins the waiting list", async ({ browser }) => {
+  await db.query("update comp_settings set max_teams = 2");
+  const w = await open(browser, "wait");
+  await register(w, "Waiting Wonders", ["Kamola Nazarova", "Laziz Umarov", "Malika Qodirova"]);
+  await expect(w).toHaveURL(/\/competition\/team$/);
+  await expect(w.getByTestId("team-status")).toHaveText("Waiting list");
+  await expect(w.getByTestId("team-code")).toHaveText(/^SREI-\d{3}$/);
+  // A waiting team cannot open the live competition.
+  const st = await (await w.request.get("/api/competition/state")).json();
+  expect(st.access).toBeUndefined();
+  await db.query("update comp_settings set max_teams = 10");
+  await db.query("delete from comp_teams where name = 'Waiting Wonders'");
 });
 
 test("9 · organizer login: wrong password refused, right one works", async ({ browser }) => {
@@ -352,7 +367,7 @@ test("22 · judges score independently; averages and totals are calculated", asy
   const after = await db.query("select judge_id, total from comp_scores order by total desc");
   expect(after.rows.map((r) => r.total)).toEqual([85, 80]);
   expect(before.rows[0].c).toBe(1);
-  const check = await db.query("update comp_scores set understanding = 21 where total = 85").catch((e) => e);
+  const check = await db.query("update comp_scores set understanding = 101 where total = 85").catch((e) => e);
   expect(String(check)).toMatch(/check constraint/);
 });
 

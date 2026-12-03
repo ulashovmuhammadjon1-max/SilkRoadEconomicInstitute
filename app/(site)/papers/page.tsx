@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PaperTocRow } from "@/components/home/LatestPapers";
 import { Waypoint } from "@/components/ornaments/Ornaments";
 import { PageHeader } from "@/components/PageHeader";
-import { getAllPapers } from "@/lib/content";
+import { listPapers } from "@/lib/server/posts";
 
 export const metadata: Metadata = {
   title: "Working Papers",
@@ -11,8 +11,10 @@ export const metadata: Metadata = {
   openGraph: { url: "/papers" },
 };
 
-export default function PapersPage() {
-  const papers = getAllPapers();
+export const revalidate = 300;
+
+export default async function PapersPage() {
+  const papers = await listPapers();
   return (
     <>
       <PageHeader section="05" eyebrow="Publications" title="SREI Working Papers">

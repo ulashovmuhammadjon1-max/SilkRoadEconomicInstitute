@@ -11,7 +11,7 @@ import { RouteLine } from "../ornaments/Ornaments";
 
 /** Full-screen cream sheet; items stagger in and a route line draws along the bottom. */
 export function MobileMenu({ accounts = false }: { accounts?: boolean }) {
-  const signedIn = Boolean(useAccount());
+  const account = useAccount();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
@@ -89,7 +89,7 @@ export function MobileMenu({ accounts = false }: { accounts?: boolean }) {
             </div>
             <nav aria-label="Main" className="page flex-1 overflow-y-auto pt-6">
               <ol>
-                {[{ href: "/", label: "Home" }, ...nav.filter((item) => signedIn || !("membersOnly" in item))].map((item, i) => {
+                {nav.map((item, i) => {
                   const active = pathname === item.href;
                   return (
                     <li
@@ -105,10 +105,34 @@ export function MobileMenu({ accounts = false }: { accounts?: boolean }) {
                   );
                 })}
               </ol>
-              {accounts && (
+              {accounts && account && (
                 <div className="mt-8 flex flex-wrap gap-3">
-                  <Link href="/account" className="inline-flex min-h-11 items-center rounded-full border border-white/25 px-5 text-sm text-cream">
-                    My account / Sign in
+                  {[
+                    { href: "/dashboard", label: "My dashboard" },
+                    { href: "/notifications", label: "Notifications" },
+                    { href: "/saved", label: "Saved" },
+                    { href: "/account/settings", label: "Account settings" },
+                  ].map((l) => (
+                    <Link key={l.href} href={l.href} className="inline-flex min-h-11 items-center rounded-full border border-white/25 px-5 text-sm text-cream">
+                      {l.label}
+                    </Link>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await fetch("/api/member-auth/sign-out", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" });
+                      window.location.assign("/");
+                    }}
+                    className="inline-flex min-h-11 items-center rounded-full border border-white/25 px-5 text-sm text-cream"
+                  >
+                    Sign out
+                  </button>
+                </div>
+              )}
+              {accounts && account === null && (
+                <div className="mt-8 flex flex-wrap gap-3">
+                  <Link href="/signin" className="inline-flex min-h-11 items-center rounded-full border border-white/25 px-5 text-sm text-cream">
+                    Sign in
                   </Link>
                   <Link href="/signup" className="inline-flex min-h-11 items-center rounded-full bg-turquoise px-5 text-sm text-midnight">
                     Create account

@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { ViewTransition, type CSSProperties } from "react";
-import { getAllPapers } from "@/lib/content";
+import type { Paper } from "@/lib/content";
+import { listPapers } from "@/lib/server/posts";
 import { formatDate, joinNames } from "@/lib/format";
 import { Glyph } from "../ornaments/Glyph";
 import { Waypoint } from "../ornaments/Ornaments";
 import { WithPlaceholders } from "../Placeholder";
 
 /** Latest working papers, set like a journal's table of contents. */
-export function LatestPapers() {
-  const papers = getAllPapers().slice(0, 4);
+export async function LatestPapers() {
+  const papers = (await listPapers()).slice(0, 4);
   return (
     <section aria-labelledby="papers-title" className="page py-20 lg:py-28">
       <div className="grid-12 items-end gap-y-4">
@@ -35,7 +36,7 @@ export function LatestPapers() {
   );
 }
 
-export function PaperTocRow({ paper, delay = 0, headingLevel = "h3" }: { paper: ReturnType<typeof getAllPapers>[number]; delay?: number; headingLevel?: "h2" | "h3" }) {
+export function PaperTocRow({ paper, delay = 0, headingLevel = "h3" }: { paper: Paper; delay?: number; headingLevel?: "h2" | "h3" }) {
   const H = headingLevel;
   return (
     <li className="group relative border-b border-cream-300" data-reveal="up" style={{ "--d": `${delay}ms` } as CSSProperties}>

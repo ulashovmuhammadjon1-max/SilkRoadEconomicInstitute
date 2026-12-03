@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import pg from "pg";
+import { seedContent } from "./seed-content.mjs";
 
 const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
 if (!url) {
@@ -38,7 +39,16 @@ try {
       break;
     }
   }
-  if (!process.exitCode) console.log("[migrate] database is up to date");
+  if (!process.exitCode) {
+    console.log("[migrate] database is up to date");
+    try {
+      const n = await seedContent(client);
+      console.log(`[migrate] content seed: ${n} new row(s)`);
+    } catch (e) {
+      console.error(`[migrate] content seed failed: ${e.message}`);
+      process.exitCode = 1;
+    }
+  }
 } finally {
   await client.query("select pg_advisory_unlock(7020261)").catch(() => {});
   await client.end();

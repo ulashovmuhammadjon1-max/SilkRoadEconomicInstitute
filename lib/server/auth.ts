@@ -1,5 +1,6 @@
 import "server-only";
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { captcha } from "better-auth/plugins/captcha";
 import { magicLink } from "better-auth/plugins/magic-link";
@@ -40,6 +41,30 @@ export const auth = betterAuth({
     maxPasswordLength: 128,
   },
   socialProviders: google,
+  databaseHooks: {
+    user: {
+      create: {
+        // The owner can pause new sign-ups from the admin dashboard.
+        before: async (user) => {
+          const r = await pool.query("select signups_open from platform_settings where id = 1").catch(() => null);
+          if (r && r.rows[0] && r.rows[0].signups_open === false) {
+            throw new APIError("FORBIDDEN", { message: "New sign-ups are paused at the moment." });
+          }
+          return { data: user };
+        },
+      },
+    },
+    session: {
+      create: {
+        // Suspended accounts cannot sign in.
+        before: async (session) => {
+          const r = await pool.query("select 1 from member_settings where user_id = $1 and status = 'suspended'", [session.userId]).catch(() => null);
+          if (r && r.rowCount) throw new APIError("FORBIDDEN", { message: "This account is suspended. Contact the institute." });
+          return { data: session };
+        },
+      },
+    },
+  },
   session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
   // Per-IP limits. Schools may share one IP, so the general limit is generous;
   // sending sign-in emails is the expensive/abusable action and is limited tightly.

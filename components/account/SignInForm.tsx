@@ -27,7 +27,7 @@ export function SignInForm({ next, google, turnstileSiteKey }: { next: string; g
     }
     setState("sending");
     const { error } = await authClient.signIn.magicLink(
-      { email: email.trim().toLowerCase(), callbackURL: next, newUserCallbackURL: "/account/setup", errorCallbackURL: "/signin?error=link" },
+      { email: email.trim().toLowerCase(), callbackURL: next, newUserCallbackURL: "/account/setup?next=/dashboard", errorCallbackURL: "/signin?error=link" },
       token ? { headers: { "x-captcha-response": token } } : undefined,
     );
     if (error) {
@@ -82,7 +82,7 @@ export function SignInForm({ next, google, turnstileSiteKey }: { next: string; g
           </div>
           <button
             type="button"
-            onClick={() => authClient.signIn.social({ provider: "google", callbackURL: next, newUserCallbackURL: "/account/setup" })}
+            onClick={() => authClient.signIn.social({ provider: "google", callbackURL: next, newUserCallbackURL: "/account/setup?next=/dashboard" })}
             className="btn btn-ghost w-full justify-center"
           >
             Continue with Google

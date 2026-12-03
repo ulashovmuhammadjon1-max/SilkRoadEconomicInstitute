@@ -15,17 +15,16 @@ export function Header() {
         <Link href="/" className="group flex min-w-0 items-center gap-3">
           <Image src="/logo.png" alt="" width={44} height={44} priority className="h-9 w-9 shrink-0 transition-transform duration-500 ease-out group-hover:rotate-[-8deg] md:h-11 md:w-11" />
           <span className="min-w-0 leading-tight">
-            <span className="block font-serif text-[1.15rem] leading-[1.05] text-cream md:text-[1.35rem]">{site.name}</span>
-            <span className="hidden font-mono text-[0.62rem] uppercase tracking-[0.14em] text-turquoise-light sm:block">41.31°N 69.24°E · Tashkent</span>
+            <span className="block font-serif text-[1.15rem] leading-[1.05] text-cream md:text-[1.35rem] xl:hidden 2xl:block">{site.name}</span>
+            <span className="hidden font-serif text-[1.35rem] leading-[1.05] text-cream xl:block 2xl:hidden">{site.shortName}</span>
+            <span className="hidden whitespace-nowrap font-mono text-[0.62rem] uppercase tracking-[0.14em] text-turquoise-light sm:block">41.31°N 69.24°E · Tashkent</span>
           </span>
         </Link>
-        <div className="flex items-center gap-1 md:gap-6">
+        <div className="flex items-center gap-1 md:gap-4 2xl:gap-6">
           <NavLinks />
           <SearchButton />
           {features.accounts && (
-            <div className="hidden sm:block">
-              <HeaderAccount />
-            </div>
+            <HeaderAccount />
           )}
           <MobileMenu accounts={features.accounts} />
         </div>

@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import { Field, FormAct } from "@/components/comp/org/FormAct";
 import { getSettings } from "@/lib/server/comp/core";
-import { saveSettings } from "../../actions";
+import { getCriteria, totalMax } from "@/lib/server/comp/criteria";
+import { saveCriteria, saveSettings } from "../../actions";
 
 export const metadata: Metadata = { title: "Organizer · Settings", robots: { index: false } };
 
 export default async function SettingsPage() {
   const s = await getSettings();
+  const criteria = await getCriteria();
   return (
+    <>
     <section className="pop-card max-w-3xl p-6">
       <FormAct action={saveSettings} submit="Save settings">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -27,5 +30,23 @@ export default async function SettingsPage() {
         </div>
       </FormAct>
     </section>
+    <section className="pop-card mt-6 max-w-3xl p-6" aria-labelledby="crit-h">
+      <h2 id="crit-h" className="text-xl font-black">Scoring criteria</h2>
+      <p className="mt-1 text-sm text-pop-muted">
+        Judges score each case on these categories. The maximum points set each category&rsquo;s weight. Set a category to 0 to leave it out. Each case is currently scored out of{" "}
+        <strong data-testid="criteria-total">{totalMax(criteria)}</strong>.
+      </p>
+      <FormAct action={saveCriteria} submit="Save scoring" className="mt-4">
+        <div className="space-y-3">
+          {criteria.map((c, i) => (
+            <div key={c.key} className="grid gap-3 sm:grid-cols-[1fr_8rem]">
+              <Field label={`Category ${i + 1}`} name={`label_${c.key}`} defaultValue={c.label} maxLength={80} />
+              <Field label="Max points" name={`max_${c.key}`} type="number" defaultValue={c.max} required />
+            </div>
+          ))}
+        </div>
+      </FormAct>
+    </section>
+    </>
   );
 }

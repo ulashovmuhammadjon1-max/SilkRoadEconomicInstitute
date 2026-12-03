@@ -1,86 +1,99 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { CSSProperties } from "react";
-import { Glyph } from "@/components/ornaments/Glyph";
+import { Suspense } from "react";
+import { ArticleBrowser } from "@/components/articles/ArticleBrowser";
+import { ArticleCard } from "@/components/articles/ArticleCard";
 import { PageHeader } from "@/components/PageHeader";
-import { ARTICLE_PARTS, getAllArticles } from "@/lib/content";
+import { toCard } from "@/lib/server/article-cards";
+import { listCategories, listPosts } from "@/lib/server/posts";
 
 export const metadata: Metadata = {
   title: "Articles",
-  description: "Twenty short articles on why people migrate, what remittances do, and how labour migration shapes Central Asia.",
+  description: "Articles from the Silk Road Economic Institute on migration, remittances, development and the economies of Central Asia.",
   alternates: { canonical: "/articles" },
   openGraph: { url: "/articles" },
 };
+export const revalidate = 300;
 
-const minutes = (words: number) => Math.max(1, Math.round(words / 220));
+export default async function ArticlesPage() {
+  const [articles, categories] = await Promise.all([listPosts("article"), listCategories()]);
+  const cards = articles.map(toCard);
+  const featured = articles.filter((a) => a.featured).slice(0, 2).map(toCard);
+  const latest = [...cards].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.number ?? 0) - (a.number ?? 0))).filter((c) => !featured.some((f) => f.slug === c.slug)).slice(0, 3);
+  const withPosts = categories.filter((c) => (c.count ?? 0) > 0);
 
-export default function ArticlesPage() {
-  const all = getAllArticles();
   return (
     <>
-      <PageHeader eyebrow="Articles" title="Understanding migration, one question at a time">
-        {all.length} short articles for students: why people leave, what remittances change, and what migration means for Central Asia. Choose any
-        article to read it in full.
+      <PageHeader eyebrow="Research" title="Articles">
+        Clear, sourced explainers on the economics of migration and on Central Asia: why people move, what remittances change, and what it all means for
+        households, labour markets and policy.
       </PageHeader>
 
-      {/* Jump links */}
-      <nav aria-label="Parts" className="page mt-4 flex flex-wrap gap-2">
-        {ARTICLE_PARTS.map((p) => (
-          <a key={p.key} href={`#part-${p.key}`} className="inline-flex min-h-10 items-center rounded-full border border-ink/15 px-4 font-mono text-[0.7rem] uppercase tracking-[0.12em] text-ink hover:border-midnight">
-            Part {p.no} · {p.title}
-          </a>
-        ))}
-      </nav>
+      {featured.length > 0 && (
+        <section aria-labelledby="featured-h" className="page pb-14">
+          <h2 id="featured-h" className="label">
+            Featured
+          </h2>
+          <ul className="mt-5 grid gap-10 md:grid-cols-2">
+            {featured.map((a) => (
+              <li key={a.slug}>
+                <ArticleCard a={a} large />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-      {ARTICLE_PARTS.map((part) => {
-        const items = all.filter((a) => a.part === part.key);
-        if (items.length === 0) return null;
-        const dark = part.key === "central-asia";
-        return (
-          <section
-            key={part.key}
-            id={`part-${part.key}`}
-            aria-labelledby={`h-${part.key}`}
-            className={`mt-16 py-16 lg:py-24 ${dark ? "on-dark bg-midnight text-cream" : ""}`}
-          >
-            <div className="page">
-              <div className="grid-12 gap-y-4">
-                <p className={`col-span-12 font-mono text-label uppercase lg:col-span-3 ${dark ? "text-turquoise-light" : "text-turquoise-ink"}`}>Part {part.no}</p>
-                <div className="col-span-12 lg:col-span-9">
-                  <h2 id={`h-${part.key}`} className={`font-serif text-h1 ${dark ? "text-cream" : "text-midnight"}`} data-reveal="up">
-                    {part.title}
-                  </h2>
-                  <p className={`mt-4 max-w-2xl text-lead ${dark ? "text-cream/75" : "text-ink-soft"}`}>{part.intro}</p>
-                </div>
-              </div>
-              <ol className="mt-12 grid gap-5 md:grid-cols-2">
-                {items.map((a, i) => (
-                  <li key={a.slug} data-reveal="up" style={{ "--d": `${(i % 2) * 90}ms` } as CSSProperties}>
-                    <Link
-                      href={`/articles/${a.slug}`}
-                      className={`group flex h-full flex-col rounded-[24px] border p-6 transition-[transform,background-color,border-color,box-shadow] duration-500 ease-out hover:-translate-y-1 md:p-7 ${
-                        dark
-                          ? "border-white/10 bg-white/[0.03] hover:border-turquoise/50 hover:bg-white/[0.06]"
-                          : "border-cream-300 bg-paper hover:border-transparent hover:shadow-[0_24px_50px_-28px_rgba(16,27,51,0.35)]"
-                      }`}
-                    >
-                      <div className="flex items-baseline justify-between gap-4">
-                        <span className={`font-serif text-[2.6rem] leading-none ${dark ? "text-turquoise-light" : "text-turquoise-ink"}`}>{String(a.number).padStart(2, "0")}</span>
-                        <span className={`font-mono text-[0.65rem] uppercase tracking-[0.14em] ${dark ? "text-cream/55" : "text-ink-muted"}`}>{minutes(a.words)} min read</span>
-                      </div>
-                      <h3 className={`mt-5 font-serif text-h3 ${dark ? "text-cream" : "text-midnight"}`}>{a.title}</h3>
-                      <p className={`mt-3 flex-1 ${dark ? "text-cream/70" : "text-ink-soft"}`}>{a.summary}</p>
-                      <span className={`mt-6 inline-flex items-center gap-2 text-sm font-medium ${dark ? "text-turquoise-light" : "text-turquoise-ink"}`}>
-                        Read the article <Glyph name="arrow" size={16} className="transition-transform duration-500 group-hover:translate-x-1" />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </section>
-        );
-      })}
+      {latest.length > 0 && (
+        <section aria-labelledby="latest-h" className="bg-cream-50 py-14">
+          <div className="page">
+            <h2 id="latest-h" className="label">
+              Latest
+            </h2>
+            <ul className="mt-5 grid gap-10 md:grid-cols-3">
+              {latest.map((a) => (
+                <li key={a.slug}>
+                  <ArticleCard a={a} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      <section aria-labelledby="cats-h" className="page py-14">
+        <h2 id="cats-h" className="label">
+          Categories
+        </h2>
+        <ul className="mt-5 grid border-t border-cream-300 sm:grid-cols-2 lg:grid-cols-3">
+          {categories.map((c) => (
+            <li key={c.slug} className="border-b border-cream-300 py-4 sm:pr-6">
+              {(c.count ?? 0) > 0 ? (
+                <Link href={`/articles/category/${c.slug}`} className="flex items-baseline justify-between gap-4 font-serif text-[1.25rem] text-midnight hover:text-turquoise-ink">
+                  {c.name}
+                  <span className="font-mono text-sm text-ink-muted">{c.count}</span>
+                </Link>
+              ) : (
+                <p className="flex items-baseline justify-between gap-4 font-serif text-[1.25rem] text-ink-muted">
+                  {c.name}
+                  <span className="font-mono text-xs uppercase tracking-[0.08em]">No articles yet</span>
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="all-h" className="page pb-20">
+        <h2 id="all-h" className="font-serif text-h2 text-midnight">
+          All articles
+        </h2>
+        <div className="mt-6">
+          <Suspense>
+            <ArticleBrowser articles={cards} categories={withPosts.map((c) => ({ slug: c.slug, name: c.name, count: c.count ?? 0 }))} />
+          </Suspense>
+        </div>
+      </section>
     </>
   );
 }

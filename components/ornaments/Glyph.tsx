@@ -18,6 +18,8 @@ const paths = {
   telegram: "M20.5 4.5 3.5 11l6 2 2 6 3-4 4.5 3.5 1.5-14ZM9.5 13l7-5",
   mail: "M3.5 6h17v12h-17zM3.5 6.5l8.5 6.5 8.5-6.5",
   pdf: "M7 3.5h7l4 4v13H7zM14 3.5v4h4M9.5 14h5M9.5 17h3",
+  bell: "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15l1.5-2ZM10 20.5a2.2 2.2 0 0 0 4 0",
+  bookmark: "M6.5 3.5h11v17l-5.5-4-5.5 4z",
 } as const;
 
 export type GlyphName = keyof typeof paths;

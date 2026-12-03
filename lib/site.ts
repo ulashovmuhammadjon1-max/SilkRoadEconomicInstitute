@@ -22,11 +22,12 @@ export const site = {
 };
 
 export const nav = [
+  { href: "/", label: "Home" },
   { href: "/papers", label: t.nav.papers },
   { href: "/briefs", label: t.nav.briefs },
   { href: "/articles", label: t.nav.articles },
   { href: "/forum", label: t.nav.forum },
-  { href: "/competition", label: "Case Competition", membersOnly: true },
+  { href: "/competition", label: "Case Competition" },
   { href: "/about", label: t.nav.about },
   { href: "/contact", label: t.nav.contact },
 ] as const;

@@ -12,12 +12,12 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   if (!features.accounts) notFound();
   const next = safeNext((await searchParams).next);
   const user = await requireUser(`/account/setup${next ? `?next=${encodeURIComponent(next)}` : ""}`);
-  if (await getProfile(user.id)) redirect(next || "/account");
+  if (await getProfile(user.id)) redirect(next || "/dashboard");
   return (
     <section className="page grid-12 gap-y-10 py-16 md:py-24">
       <div className="col-span-12 lg:col-span-4">
-        <p className="label">Account · Step 2 of 2</p>
-        <h1 className="mt-4 font-serif text-h1 text-midnight">Create your profile</h1>
+        <p className="label">Account</p>
+        <h1 className="mt-4 font-serif text-h1 text-midnight">A few details</h1>
         <p className="mt-5 text-lead text-ink-soft">A few details so we can review your forum submissions. Only the SREI team can see them.</p>
         <ul className="mt-8 space-y-3 text-sm text-ink-soft">
           <li className="flex gap-3"><span aria-hidden="true" className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-turquoise" />Your profile is never shown on the public site.</li>

@@ -14,9 +14,22 @@ export const needsGuardian = (year: number) => minAgeForBirthYear(year) < ADULT_
 export const profileSchema = z
   .object({
     fullName: z.string().trim().min(2, "Please enter your full name.").max(120, "That name is too long."),
-    country: z.enum(COUNTRY_CODES, { message: "Please choose a country." }),
-    institution: z.string().trim().min(2, "Please enter your school or university.").max(160, "That's too long."),
-    educationLevel: z.enum(["high_school", "undergraduate", "graduate"], { message: "Please choose your level." }),
+    // Optional since sign-up became one step; members can add them in Account settings.
+    country: z
+      .union([z.literal(""), z.enum(COUNTRY_CODES, { message: "Please choose a country." })])
+      .optional()
+      .transform((v) => (v ? v : null)),
+    institution: z
+      .string()
+      .trim()
+      .max(160, "That's too long.")
+      .refine((v) => v.length === 0 || v.length >= 2, "Please enter your school or university, or leave it empty.")
+      .optional()
+      .transform((v) => (v ? v : null)),
+    educationLevel: z
+      .union([z.literal(""), z.enum(["high_school", "undergraduate", "graduate"], { message: "Please choose your level." })])
+      .optional()
+      .transform((v) => (v ? v : null)),
     birthYear: z.coerce
       .number({ message: "Please enter the year you were born." })
       .int("Please enter a year like 2008.")
@@ -55,3 +68,28 @@ export type ProfileInput = z.input<typeof profileSchema>;
 export const newsletterSchema = z.object({
   email: z.email("Please enter a valid email address.").transform((v) => v.trim().toLowerCase()),
 });
+
+/** The one-step sign-up: name, email and password go to the auth service; these go to the profile. */
+export const signupExtrasSchema = z
+  .object({
+    birthYear: z.coerce
+      .number({ message: "Please enter the year you were born." })
+      .int("Please enter a year like 2008.")
+      .min(1900, "Please enter a valid year.")
+      .max(currentYear(), "Please enter a valid year."),
+    guardianConfirmed: z.boolean().optional(),
+    guardianEmail: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v ? v.toLowerCase() : null))
+      .refine((v) => v === null || z.email().safeParse(v).success, "Please enter a valid email, or leave it empty."),
+  })
+  .superRefine((v, ctx) => {
+    if (isTooYoung(v.birthYear)) {
+      ctx.addIssue({ code: "custom", path: ["birthYear"], message: `You need to be at least ${MIN_AGE} to create an account.` });
+    } else if (needsGuardian(v.birthYear) && !v.guardianConfirmed) {
+      ctx.addIssue({ code: "custom", path: ["guardianConfirmed"], message: "Because you are under 18, please confirm that a parent or guardian knows and agrees." });
+    }
+  });
+export type SignupExtras = z.input<typeof signupExtrasSchema>;

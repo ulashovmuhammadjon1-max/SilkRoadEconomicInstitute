@@ -11,7 +11,8 @@
     "test:e2e": "playwright test",
     "migrate": "node scripts/migrate.mjs",
     "test:accounts": "bash scripts/test-accounts.sh",
-    "test:competition": "bash scripts/test-competition.sh"
+    "test:competition": "bash scripts/test-competition.sh",
+    "test:platform": "bash scripts/test-platform.sh"
   },
   "engines": {
     "node": ">=18.18"

@@ -1,4 +1,6 @@
-import { requireSiteAccount } from "@/lib/server/comp/gate";
+import { notFound } from "next/navigation";
+import { features } from "@/lib/features";
+import { getCriteria, totalMax } from "@/lib/server/comp/criteria";
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { Confetti } from "@/components/comp/Confetti";
@@ -16,18 +18,19 @@ const PLACE = {
 } as const;
 
 export default async function ResultsPage() {
-  await requireSiteAccount("/competition/results");
+  if (!features.accounts) notFound();
   const settings = compEnabled() ? await getSettings() : null;
   if (!settings?.results_published) {
     return (
       <section className="page flex min-h-[60vh] flex-col items-center justify-center py-24 text-center">
         <span aria-hidden="true" className="float-y flex h-24 w-24 items-center justify-center rounded-[28px] bg-pop-yellow text-5xl shadow-lg">🏆</span>
         <h1 className="mt-8 text-4xl font-black tracking-tight md:text-5xl">Results are being reviewed.</h1>
-        <p className="mt-3 text-lg text-pop-muted">Stay tuned. The leaderboard appears here as soon as the judges&rsquo; scores are final.</p>
+        <p className="mt-3 text-lg text-pop-muted">Results have not been published yet. The leaderboard appears here as soon as the judges&rsquo; scores are final and the organizers publish them.</p>
       </section>
     );
   }
   const res = await computeResults();
+  const caseMax = totalMax(await getCriteria());
   const members = await query<{ team_id: string; full_name: string }>("select team_id, full_name from comp_members order by position");
   const podium = res.filter((r) => r.rank <= 3);
   return (
@@ -49,7 +52,7 @@ export default async function ResultsPage() {
                 <div className={`mt-4 flex w-full flex-col items-center justify-start rounded-t-[28px] pt-5 ${p.h}`} style={{ background: p.bg }}>
                   <span className="text-xs font-black uppercase tracking-[0.16em] text-pop-ink">{p.label}</span>
                   <span className="mt-1 font-mono text-4xl font-bold tabular-nums text-pop-ink">{t.overall}</span>
-                  <span className="text-xs font-semibold text-pop-ink/80">of 300</span>
+                  <span className="text-xs font-semibold text-pop-ink/80">of {caseMax * 3}</span>
                 </div>
                 <span className="sr-only">{i}</span>
               </li>
@@ -85,7 +88,7 @@ export default async function ResultsPage() {
             </table>
           </div>
         </div>
-        <p className="mt-4 text-center text-sm text-pop-muted">Each case is scored out of 100 (average of the judges&rsquo; scores). Overall is out of 300.</p>
+        <p className="mt-4 text-center text-sm text-pop-muted">Each case is scored out of {caseMax} (average of the judges&rsquo; scores). Overall is out of {caseMax * 3}.</p>
       </section>
     </>
   );

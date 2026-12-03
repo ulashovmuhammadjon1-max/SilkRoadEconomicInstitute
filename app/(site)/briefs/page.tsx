@@ -3,7 +3,7 @@ import { BriefList } from "@/components/BriefList";
 import { NewsletterForm } from "@/components/newsletter/NewsletterForm";
 import { PageHeader } from "@/components/PageHeader";
 import { features, turnstileSiteKey } from "@/lib/features";
-import { getAllBriefs } from "@/lib/content";
+import { listBriefs } from "@/lib/server/posts";
 
 export const metadata: Metadata = {
   title: "Weekly Briefs",
@@ -12,8 +12,10 @@ export const metadata: Metadata = {
   openGraph: { url: "/briefs" },
 };
 
-export default function BriefsPage() {
-  const all = getAllBriefs();
+export const revalidate = 300;
+
+export default async function BriefsPage() {
+  const all = await listBriefs();
   return (
     <>
       <PageHeader

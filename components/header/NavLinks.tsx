@@ -3,16 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { nav } from "@/lib/site";
-import { useAccount } from "./useAccount";
 
 export function NavLinks() {
   const pathname = usePathname();
-  const signedIn = Boolean(useAccount());
   return (
     <nav aria-label="Main" className="hidden xl:block">
-      <ul className="flex items-center gap-7 text-ui">
-        {nav.filter((item) => signedIn || !("membersOnly" in item)).map((item) => {
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+      <ul className="flex items-center gap-5 text-ui 2xl:gap-7">
+        {nav.map((item) => {
+          const active = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
             <li key={item.href}>
               <Link

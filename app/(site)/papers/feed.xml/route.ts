@@ -1,14 +1,17 @@
-import { getAllPapers } from "@/lib/content";
+import { listPapers } from "@/lib/server/posts";
 import { atom } from "@/lib/feed";
 import { absoluteUrl } from "@/lib/site";
 
 export const dynamic = "force-static";
 
-export function GET() {
+export const revalidate = 300;
+
+export async function GET() {
+  const papers = await listPapers();
   const xml = atom({
     title: "SREI Working Papers",
     path: "/papers/feed.xml",
-    entries: getAllPapers().map((p) => ({
+    entries: papers.map((p) => ({
       id: absoluteUrl(`/papers/${p.slug}`),
       url: absoluteUrl(`/papers/${p.slug}`),
       title: `No. ${p.paperNumber}: ${p.title}`,

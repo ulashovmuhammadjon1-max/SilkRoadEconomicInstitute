@@ -2,11 +2,14 @@
 
 import { useActionState, useState } from "react";
 import { saveScore } from "@/app/competition/judge/actions";
-import { CRITERIA } from "@/lib/comp/ui";
 
 type R = { ok: boolean; message?: string };
 
-export function ScoreForm({ teamId, round, initial, locked }: { teamId: string; round: number; initial: Record<string, number | string> | null; locked: boolean }) {
+export type ScoreCriterion = { key: string; label: string; max: number };
+
+export function ScoreForm({ teamId, round, initial, locked, criteria: all }: { teamId: string; round: number; initial: Record<string, number | string> | null; locked: boolean; criteria: ScoreCriterion[] }) {
+  const CRITERIA = all.filter((c) => c.max > 0);
+  const maxTotal = CRITERIA.reduce((s, c) => s + c.max, 0);
   const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(CRITERIA.map((c) => [c.key, initial ? String(initial[c.key]) : ""])));
   const [state, act, pending] = useActionState<R, FormData>(saveScore, { ok: true });
   const total = CRITERIA.reduce((s, c) => s + (Number(vals[c.key]) || 0), 0);
@@ -60,7 +63,7 @@ export function ScoreForm({ teamId, round, initial, locked }: { teamId: string; 
       </div>
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-pop-ink p-5 text-white">
         <p className="text-lg font-bold">
-          Total <span className="ml-2 font-mono text-4xl tabular-nums text-pop-orange">{total}</span> / 100
+          Total <span className="ml-2 font-mono text-4xl tabular-nums text-pop-orange">{total}</span> / {maxTotal}
         </p>
         <button type="submit" disabled={locked || pending} className="pop-btn pop-btn-orange">
           {pending ? "Saving…" : initial ? "Update score" : "Save score"}

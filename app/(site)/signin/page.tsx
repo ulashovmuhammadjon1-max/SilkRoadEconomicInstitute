@@ -8,7 +8,7 @@ import { getUser } from "@/lib/server/session";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
 
-const safeNext = (n?: string) => (n && n.startsWith("/") && !n.startsWith("//") ? n : "/account");
+const safeNext = (n?: string) => (n && n.startsWith("/") && !n.startsWith("//") ? n : "/dashboard");
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   if (!features.accounts) notFound();

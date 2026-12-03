@@ -119,7 +119,7 @@ export function RegisterForm({ spots, defaults }: { spots: number; defaults?: { 
         <button type="submit" disabled={pending} className="pop-btn pop-btn-orange text-base">
           {pending ? "Registering…" : "Register & enter dashboard"} <span aria-hidden="true">→</span>
         </button>
-        <p className="text-sm text-pop-muted">{spots} team place{spots === 1 ? "" : "s"} left · no email confirmation</p>
+        <p className="text-sm text-pop-muted">{spots > 0 ? `${spots} team place${spots === 1 ? "" : "s"} left` : "Waiting list"} · no email confirmation</p>
       </div>
     </form>
   );

@@ -5,6 +5,7 @@ import { ScoreForm } from "@/components/comp/ScoreForm";
 import { SUBMISSION_FIELDS } from "@/lib/comp/ui";
 import { query } from "@/lib/server/db";
 import { getSettings, requireJudge } from "@/lib/server/comp/core";
+import { getCriteria } from "@/lib/server/comp/criteria";
 
 export const metadata: Metadata = { title: "Score a team", robots: { index: false } };
 
@@ -20,6 +21,7 @@ export default async function ScorePage({ params }: { params: Promise<{ team: st
   const sub = (await query<Record<string, string> & { submitted_at: Date; presentation_done: boolean }>("select * from comp_submissions where team_id = $1 and round_number = $2", [team, round]))[0];
   const mine = (await query<Record<string, number | string>>("select understanding, reasoning, feasibility, creativity, presentation, comments from comp_scores where judge_id = $1 and team_id = $2 and round_number = $3", [s.judgeId, team, round]))[0];
   const settings = await getSettings();
+  const criteria = await getCriteria();
   const teams = await query<{ id: string }>("select id from comp_teams where status = 'registered' order by created_at");
   const idx = teams.findIndex((x) => x.id === team);
   const next = teams[idx + 1];
@@ -69,7 +71,7 @@ export default async function ScorePage({ params }: { params: Promise<{ team: st
           )}
         </article>
         <section className="pop-card p-6 lg:sticky lg:top-24 lg:col-span-5 lg:self-start" aria-label="Your score">
-          <ScoreForm key={`${team}-${round}`} teamId={team} round={round} initial={mine ?? null} locked={settings.results_finalized} />
+          <ScoreForm key={`${team}-${round}`} teamId={team} round={round} initial={mine ?? null} locked={settings.results_finalized} criteria={criteria} />
         </section>
       </div>
     </div>

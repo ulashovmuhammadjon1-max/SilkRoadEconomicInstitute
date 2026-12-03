@@ -17,6 +17,8 @@ import {
   token,
 } from "@/lib/server/comp/core";
 import { computeResults } from "@/lib/server/comp/results";
+import { CRITERIA } from "@/lib/comp/ui";
+import { notifyParticipants, promoteWaitlist, setTeamStatus } from "@/lib/server/comp/registrations";
 
 export type Result = { ok: boolean; message?: string; code?: string };
 const done = (message?: string): Result => {
@@ -153,6 +155,7 @@ export async function roundAction(round: number, action: "unlock" | "start" | "p
       if (others.some((x) => ["unlocked", "discussion", "presentation"].includes(x.stage))) return fail("Finish the current case first.");
       if (round > 1 && all[round - 2].stage !== "completed") return fail(`Complete Case 0${round - 1} first.`);
       await query("update comp_rounds set stage='unlocked', updated_at=now() where round_number=$1", [round]);
+      await notifyParticipants(`Case 0${round} is now open`, "Open your team page to read the case before the timer starts.");
       return done(`Case 0${round} unlocked.`);
     }
     case "start": {
@@ -236,6 +239,7 @@ export async function postAnnouncement(_: Result, f: FormData): Promise<Result> 
   const body = str(f, "body").slice(0, 1000);
   if (!title) return fail("Write a short title.");
   await query("insert into comp_announcements (title, body) values ($1, $2)", [title, body]);
+  await notifyParticipants(`Competition announcement: ${title}`, body);
   return done("Announcement published.");
 }
 
@@ -310,7 +314,19 @@ export async function removeTeam(id: string, confirmName: string): Promise<Resul
   if (!t) return fail("Team not found.");
   if (confirmName.trim() !== t.name) return fail("Type the team name exactly to confirm.");
   await query("delete from comp_teams where id = $1", [id]);
-  return done(`${t.name} was removed.`);
+  const promoted = await promoteWaitlist();
+  return done(`${t.name} was removed.${promoted ? ` ${promoted} team(s) moved up from the waiting list.` : ""}`);
+}
+
+/** Approve, wait-list or reject a team registration (form action). */
+export async function decideTeam(f: FormData): Promise<void> {
+  await requireOrganizer();
+  const id = str(f, "team");
+  const want = str(f, "decision");
+  if (!/^[0-9a-f-]{36}$/.test(id) || !["registered", "waitlist", "rejected"].includes(want)) return;
+  await setTeamStatus(id, want as "registered" | "waitlist" | "rejected");
+  if (want === "rejected") await promoteWaitlist();
+  revalidatePath("/competition", "layout");
 }
 
 export async function newInviteLink(id: string): Promise<Result> {
@@ -424,6 +440,29 @@ export async function saveSettings(_: Result, f: FormData): Promise<Result> {
   return done("Settings saved.");
 }
 
+/** Scoring categories: a label and maximum points for each of the five fixed categories (0 = not used). */
+export async function saveCriteria(_: Result, f: FormData): Promise<Result> {
+  await requireOrganizer();
+  const s = await getSettings();
+  if (s.results_finalized) return fail("Results are finalized: reopen them before changing the scoring.");
+  const list = [];
+  for (const c of CRITERIA) {
+    const label = str(f, `label_${c.key}`).slice(0, 80);
+    const max = Number(str(f, `max_${c.key}`));
+    if (!Number.isInteger(max) || max < 0 || max > 100) return fail(`${label || c.label}: points must be a whole number from 0 to 100.`);
+    if (max > 0 && label.length < 2) return fail("Give every category in use a name.");
+    list.push({ key: c.key, label: label || c.label, max });
+  }
+  const total = list.reduce((a, b) => a + b.max, 0);
+  if (total === 0) return fail("At least one category needs points.");
+  const over = await query<{ n: string }>(
+    `select count(*) n from comp_scores where ${list.map((c) => `${c.key} > ${c.max}`).join(" or ")}`,
+  );
+  if (Number(over[0].n) > 0) return fail("Some saved scores are higher than the new maximum. Ask the judges to adjust them first.");
+  await query("update comp_settings set criteria = $1, updated_at = now() where id = 1", [JSON.stringify(list)]);
+  return done(`Scoring saved. Each case is now scored out of ${total}.`);
+}
+
 /* ------------------------------ results ------------------------------ */
 
 export async function setResults(finalized: boolean, published: boolean): Promise<Result> {
@@ -433,7 +472,9 @@ export async function setResults(finalized: boolean, published: boolean): Promis
     const res = await computeResults();
     if (!res.length || res.every((r) => r.rounds.every((x) => x === null))) return fail("There are no scores yet.");
   }
+  const before = await getSettings();
   await query("update comp_settings set results_finalized = $1, results_published = $2, updated_at = now() where id = 1", [finalized, published]);
+  if (published && !before.results_published) await notifyParticipants("The competition results are published", "See the final leaderboard.", "/competition/results");
   return done(published ? "Results are public." : finalized ? "Results finalized. Judges can no longer change scores." : "Results reopened for editing.");
 }
 

@@ -9,18 +9,32 @@ import { Glyph } from "@/components/ornaments/Glyph";
 import { Waypoint } from "@/components/ornaments/Ornaments";
 import { PageHeader } from "@/components/PageHeader";
 import { WithPlaceholders } from "@/components/Placeholder";
-import { getForum, parseIsoDate } from "@/lib/content";
-import { isPlaceholder, site } from "@/lib/site";
+import { features } from "@/lib/features";
+import { site } from "@/lib/site";
+import {
+  activeAnnouncements,
+  deadlinePassed,
+  defaultFaq,
+  EDITION_STATUS_LABEL,
+  formatDeadline,
+  getCurrentEdition,
+  listPastEditions,
+  stepsOf,
+} from "@/lib/server/forum";
 
-const { current } = getForum();
+// Rendered per request so opening or closing submissions shows immediately.
+export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: `${current.name}: Call for Papers`,
-  description:
-    "SREI's seasonal online research forum: students present research on migration and remittances in Central Asia to economics professors. Open to high school and university students from any country.",
-  alternates: { canonical: "/forum" },
-  openGraph: { url: "/forum" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const current = await getCurrentEdition();
+  return {
+    title: `${current.name}: Call for Papers`,
+    description:
+      "SREI's seasonal online research forum: students present research on migration and remittances in Central Asia to economics professors. Open to high school and university students from any country.",
+    alternates: { canonical: "/forum" },
+    openGraph: { url: "/forum" },
+  };
+}
 
 function SectionHead({ no, title, id }: { no: string; title: string; id: string }) {
   return (
@@ -33,18 +47,20 @@ function SectionHead({ no, title, id }: { no: string; title: string; id: string 
   );
 }
 
-export default function ForumPage() {
-  const { current, pastEditions } = getForum();
+export default async function ForumPage() {
+  const [current, pastEditions, notices] = await Promise.all([getCurrentEdition(), listPastEditions(), activeAnnouncements("forum")]);
   const total = current.rubric.reduce((s, r) => s + r.points, 0);
-  const max = Math.max(...current.rubric.map((r) => r.points));
-  const deadline = parseIsoDate(current.submissionDeadline);
-  const siteRegistration = current.registrationMode === "site" && current.registrationOpen;
+  const max = Math.max(1, ...current.rubric.map((r) => r.points));
+  const deadline = current.submissionDeadline && !deadlinePassed(current) ? new Date(current.submissionDeadline) : null;
+  const siteRegistration = features.accounts && current.submissionsOpen && !deadlinePassed(current);
+  const steps = stepsOf(current.requirements);
+  const faq = current.faq.length ? current.faq : defaultFaq(current);
 
   return (
     <>
       <PageHeader
         section="06"
-        eyebrow={current.status === "open" ? "Call for papers open" : "Research forum"}
+        eyebrow={[current.season, current.editionLabel].filter(Boolean).join(" · ") || "Research forum"}
         title={current.name}
         aside={
           deadline ? (
@@ -55,14 +71,38 @@ export default function ForumPage() {
           ) : undefined
         }
       >
-        Students present original research on migration and remittances in Central Asia. Economics professors judge it.
+        {current.intro || "Students present original research on migration and remittances in Central Asia."}
+        {current.theme && (
+          <span className="mt-3 block text-base">
+            <span className="font-medium text-navy">Theme:</span> {current.theme}
+          </span>
+        )}
       </PageHeader>
+
+      {notices.length > 0 && (
+        <section aria-label="Announcements" className="page">
+          <ul className="space-y-3">
+            {notices.map((n) => (
+              <li key={n.id} className="border-l-4 border-gold bg-paper px-5 py-4">
+                <p className="font-medium text-navy">{n.title}</p>
+                {n.body && <p className="mt-1 text-sm text-ink-soft">{n.body}</p>}
+                {n.link && (
+                  <Link href={n.link} className="link mt-1 inline-block text-sm">
+                    Read more
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* Key facts */}
       <section aria-label="Key facts" className="page py-12">
-        <dl className="grid border-y-2 border-navy sm:grid-cols-3">
+        <dl className="grid border-y-2 border-navy sm:grid-cols-2 lg:grid-cols-4">
           {[
-            ["Dates", current.dates],
+            ["Dates", current.datesText || "To be announced"],
+            ["Submission deadline", current.submissionDeadline ? formatDeadline(current.submissionDeadline) : "To be announced"],
             ["Format", current.format],
             ["Who can apply", current.eligibility],
           ].map(([k, v], i) => (
@@ -80,6 +120,9 @@ export default function ForumPage() {
       <section aria-labelledby="themes" className="page py-16">
         <MapDefs />
         <SectionHead no="06.1" title="Suggested themes" id="themes" />
+        <p className="mb-2 max-w-measure text-ink-soft lg:ml-[calc((100%+var(--gutter))/6)]">
+          Status: <span className="font-medium text-navy">{current.submissionsOpen && !deadlinePassed(current) ? "Submissions open" : EDITION_STATUS_LABEL[current.status]}</span>
+        </p>
         <p className="mb-8 max-w-measure text-ink-soft lg:ml-[calc((100%+var(--gutter))/6)]">
           Any rigorous research on migration economics in Central Asia is welcome. These themes are a starting point.
         </p>
@@ -87,11 +130,11 @@ export default function ForumPage() {
       </section>
 
       {/* Steps */}
-      {current.steps && current.steps.length > 0 && (
+      {steps.length > 0 && (
         <section aria-labelledby="steps" className="page py-16">
           <SectionHead no="06.2" title="How to apply" id="steps" />
           <ol className="grid gap-6 md:grid-cols-2 lg:ml-[calc((100%+var(--gutter))/6)] lg:grid-cols-4">
-            {current.steps.map((st, i) => (
+            {steps.map((st, i) => (
               <li key={st.title} className="rounded-[24px] border border-cream-300 bg-paper p-6" data-reveal="up" style={{ "--d": `${i * 120}ms` } as CSSProperties}>
                 <span className="font-mono text-xs text-turquoise-ink">Step 0{i + 1}</span>
                 <p className="mt-3 font-serif text-h3 text-midnight">{st.title}</p>
@@ -131,20 +174,31 @@ export default function ForumPage() {
             <h2 id="submit" className="font-serif text-h2" data-reveal="up">
               How to submit
             </h2>
-            <p className="mt-4 max-w-measure text-lead text-cream/85">{current.howToSubmit}</p>
-            <div className="mt-8">
+            {current.instructions && <p className="mt-4 max-w-measure text-lead text-cream/85">{current.instructions}</p>}
+            <div className="mt-8 flex flex-wrap items-center gap-4">
               {siteRegistration ? (
-                <Link href="/forum/register" className="btn btn-light">
-                  Register and submit <Glyph name="arrow" className="arrow" />
-                </Link>
-              ) : isPlaceholder(site.submissionFormUrl) ? (
-                <a href={`mailto:${site.email}?subject=${encodeURIComponent(`${current.name}: research submission`)}`} className="btn btn-light">
-                  Email your submission <Glyph name="mail" className="arrow" />
-                </a>
+                <>
+                  <Link href="/forum/submit" className="btn btn-light">
+                    Register and submit <Glyph name="arrow" className="arrow" />
+                  </Link>
+                  <Link href="/forum/my" className="text-sm text-cream/85 underline decoration-gold-light underline-offset-4">
+                    My Research Forum
+                  </Link>
+                </>
               ) : (
-                <a href={site.submissionFormUrl} target="_blank" rel="noopener noreferrer" className="btn btn-light">
-                  Open the submission form <Glyph name="external" className="arrow" />
-                </a>
+                <>
+                  <p className="w-full text-cream/85">
+                    {deadlinePassed(current) ? "The submission deadline has passed." : "Submissions are not open on the site yet."} You can still send your abstract by email.
+                  </p>
+                  <a href={`mailto:${site.email}?subject=${encodeURIComponent(`${current.name}: research submission`)}`} className="btn btn-light">
+                    Email your submission <Glyph name="mail" className="arrow" />
+                  </a>
+                  {features.accounts && (
+                    <Link href="/forum/my" className="text-sm text-cream/85 underline decoration-gold-light underline-offset-4">
+                      My Research Forum
+                    </Link>
+                  )}
+                </>
               )}
             </div>
             <p className="mt-6 text-sm text-cream/75">
@@ -159,6 +213,7 @@ export default function ForumPage() {
       </section>
 
       {/* Rubric */}
+      {current.rubric.length > 0 && (
       <section aria-labelledby="rubric-title" id="rubric" className="page py-20">
         <SectionHead no="06.5" title="Judging rubric" id="rubric-title" />
         <div className="grid-12">
@@ -199,8 +254,10 @@ export default function ForumPage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* Awards */}
+      {current.awards.length > 0 && (
       <section aria-labelledby="awards" className="page py-16">
         <SectionHead no="06.6" title="Awards" id="awards" />
         <ol className="grid gap-x-[var(--gutter)] gap-y-8 md:grid-cols-3 lg:ml-[calc((100%+var(--gutter))/6)]">
@@ -213,49 +270,50 @@ export default function ForumPage() {
         </ol>
       </section>
 
-      {/* Past editions */}
+      )}
+
+      {/* FAQ */}
+      <section aria-labelledby="faq" className="page py-16">
+        <SectionHead no="06.7" title="Frequently asked questions" id="faq" />
+        <div className="space-y-0 border-t border-cream-300 lg:ml-[calc((100%+var(--gutter))/6)]">
+          {faq.map((f) => (
+            <details key={f.q} className="group border-b border-cream-300 py-5">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-serif text-lg text-navy">
+                {f.q}
+                <span aria-hidden="true" className="text-gold transition-transform group-open:rotate-45">+</span>
+              </summary>
+              <p className="mt-3 max-w-measure text-ink-soft">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {/* Editions */}
       <section aria-labelledby="past" className="page py-16">
-        <SectionHead no="06.7" title="Past editions" id="past" />
+        <SectionHead no="06.8" title="Editions" id="past" />
         <div className="lg:ml-[calc((100%+var(--gutter))/6)]">
+          <article className="border-t-2 border-navy pt-6">
+            <p className="dateline">Current edition · {EDITION_STATUS_LABEL[current.status]}</p>
+            <h3 className="mt-1 font-serif text-h3 text-navy">{current.name}</h3>
+            {current.datesText && <p className="mt-1 text-ink-soft">{current.datesText}</p>}
+          </article>
           {pastEditions.length === 0 ? (
-            <p className="flex items-start gap-3 border-y border-cream-300 py-8 text-ink-soft">
+            <p className="mt-8 flex items-start gap-3 border-y border-cream-300 py-8 text-ink-soft">
               <Waypoint className="mt-1 shrink-0 text-gold" />
-              The {current.name} is our first edition. Results, winners and recordings will be published here afterwards.
+              The {current.name} is our first edition. Earlier editions will be archived here once they have taken place.
             </p>
           ) : (
-            <div className="space-y-10">
+            <ul className="mt-8 space-y-6">
               {pastEditions.map((ed) => (
-                <article key={ed.name} className="border-t-2 border-navy pt-6">
-                  <h3 className="font-serif text-h3 text-navy">{ed.name}</h3>
-                  <p className="dateline mt-1">{ed.dates}</p>
-                  {ed.summary && <p className="mt-3 max-w-measure text-ink-soft">{ed.summary}</p>}
-                  {ed.winners && ed.winners.length > 0 && (
-                    <ul className="mt-4 space-y-2">
-                      {ed.winners.map((w) => (
-                        <li key={`${w.place}-${w.name}`}>
-                          <span className="font-semibold text-navy">{w.place}:</span> {w.name},{" "}
-                          {w.paperSlug ? (
-                            <Link href={`/papers/${w.paperSlug}`} className="link italic">
-                              {w.title}
-                            </Link>
-                          ) : (
-                            <span className="italic">{w.title}</span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <div className="mt-4 flex flex-wrap gap-5 text-sm font-medium">
-                    {ed.resultsUrl && <a href={ed.resultsUrl} className="link">Full results</a>}
-                    {ed.recordingUrl && (
-                      <a href={ed.recordingUrl} target="_blank" rel="noopener noreferrer" className="link">
-                        Watch the recording
-                      </a>
-                    )}
-                  </div>
-                </article>
+                <li key={ed.slug} className="border-t border-cream-300 pt-5">
+                  <Link href={`/forum/editions/${ed.slug}`} className="font-serif text-h3 text-navy hover:underline">
+                    {ed.name}
+                  </Link>
+                  {ed.datesText && <p className="dateline mt-1">{ed.datesText}</p>}
+                  {ed.summary && <p className="mt-2 max-w-measure text-ink-soft">{ed.summary}</p>}
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </div>
       </section>

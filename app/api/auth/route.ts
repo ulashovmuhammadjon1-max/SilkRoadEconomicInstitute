@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Step 1 of the /admin login: sends the editor to GitHub to sign in.
+ * Step 1 of the /cms login: sends the editor to GitHub to sign in.
  * Needs GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET set in Vercel (see README).
  */
 export const dynamic = "force-dynamic";

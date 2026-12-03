@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { getAllPapers, getTeam } from "@/lib/content";
+import { getTeam } from "@/lib/content";
+import { listPapers } from "@/lib/server/posts";
 import { Glyph } from "../ornaments/Glyph";
 import { WithPlaceholders } from "../Placeholder";
 
-export function Founder() {
+export async function Founder() {
   const founder = getTeam()[0];
-  const paper = getAllPapers().find((p) => p.paperNumber === 0);
+  const paper = (await listPapers()).find((p) => p.paperNumber === 0);
   if (!founder) return null;
   return (
     <section aria-labelledby="founder-title" className="bg-paper py-24 lg:py-32">

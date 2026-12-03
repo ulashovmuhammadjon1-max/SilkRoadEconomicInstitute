@@ -3,15 +3,21 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useAccount } from "./useAccount";
+import { NotificationBell } from "./NotificationBell";
 
-type U = { name: string; email: string } | null;
+const MENU = [
+  { href: "/dashboard", label: "My dashboard" },
+  { href: "/account/settings", label: "Account settings" },
+  { href: "/notifications", label: "Notifications" },
+  { href: "/saved", label: "Saved articles" },
+] as const;
 
 /**
- * "Sign in" link or initials menu. Static pages stay static: the session is
- * fetched after load, inside a fixed-size slot, so nothing shifts.
+ * "Sign in" link, or the notification bell and an initials menu.
+ * No personal details are shown in the header itself.
  */
 export function HeaderAccount() {
-  const user: U | undefined = useAccount();
+  const user = useAccount();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -28,43 +34,52 @@ export function HeaderAccount() {
     };
   }, [open]);
 
-  const initials = (user?.name || user?.email || "?").split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((s) => s[0]!.toUpperCase()).join("");
+  const initials = (user?.name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]!.toUpperCase()).join("");
 
   return (
-    <div ref={ref} className="relative flex h-11 w-[5.5rem] items-center justify-end">
+    <div className="flex h-11 items-center justify-end gap-1 sm:min-w-[5.5rem]">
       {user === undefined ? null : user === null ? (
-        <Link href="/signin" className="whitespace-nowrap rounded-full border border-white/25 px-4 py-2 text-sm text-cream hover:border-turquoise hover:text-turquoise-light">
+        <Link href="/signin" className="hidden whitespace-nowrap rounded-full sm:inline-flex border border-white/25 px-4 py-2 text-sm text-cream hover:border-turquoise hover:text-turquoise-light">
           Sign in
         </Link>
       ) : (
         <>
-          <button
-            type="button"
-            onClick={() => setOpen((o) => !o)}
-            aria-expanded={open}
-            aria-haspopup="menu"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-turquoise font-mono text-sm text-midnight"
-          >
-            <span aria-hidden="true">{initials}</span>
-            <span className="sr-only">Account menu</span>
-          </button>
-          {open && (
-            <div role="menu" className="absolute right-0 top-12 z-50 w-56 overflow-hidden rounded-2xl border border-white/10 bg-midnight py-2 text-cream shadow-2xl">
-              <p className="truncate px-4 py-2 text-xs text-cream/60">{user.email}</p>
-              <Link role="menuitem" href="/account" className="block px-4 py-2.5 text-sm hover:bg-white/5">
-                My account
-              </Link>
-              <form action="/api/member-auth/sign-out" method="post" onSubmit={async (e) => {
-                e.preventDefault();
-                await fetch("/api/member-auth/sign-out", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" });
-                window.location.assign("/");
-              }}>
-                <button role="menuitem" type="submit" className="block w-full px-4 py-2.5 text-left text-sm hover:bg-white/5">
+          <NotificationBell />
+          <div ref={ref} className="relative">
+            <button
+              type="button"
+              onClick={() => setOpen((o) => !o)}
+              aria-expanded={open}
+              aria-haspopup="menu"
+              aria-controls="account-menu"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-turquoise font-mono text-sm text-midnight"
+            >
+              <span aria-hidden="true">{initials}</span>
+              <span className="sr-only">Account menu</span>
+            </button>
+            {open && (
+              <div id="account-menu" role="menu" className="absolute right-0 top-12 z-50 w-56 border border-white/10 bg-midnight py-2 text-cream shadow-2xl">
+                {MENU.map((m) => (
+                  <Link key={m.href} role="menuitem" href={m.href} onClick={() => setOpen(false)} className="block px-4 py-2.5 text-sm hover:bg-white/5 focus-visible:bg-white/5">
+                    {m.label}
+                  </Link>
+                ))}
+                <div className="my-1 border-t border-white/10" />
+                <button
+                  role="menuitem"
+                  type="button"
+                  onClick={async () => {
+                    setOpen(false);
+                    await fetch("/api/member-auth/sign-out", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" });
+                    window.location.assign("/");
+                  }}
+                  className="block w-full px-4 py-2.5 text-left text-sm hover:bg-white/5"
+                >
                   Sign out
                 </button>
-              </form>
-            </div>
-          )}
+              </div>
+            )}
+          </div>
         </>
       )}
     </div>

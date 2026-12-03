@@ -5,6 +5,9 @@ import { redirect } from "next/navigation";
 import { registerSchema, submissionSchema, type RegisterInput } from "@/lib/comp/schemas";
 import { pool, query } from "@/lib/server/db";
 import { rateLimit } from "@/lib/server/ratelimit";
+import { getUser } from "@/lib/server/session";
+import { notify } from "@/lib/server/member";
+import { getMyTeamForUser, type TeamStatus } from "@/lib/server/comp/membership";
 import {
   compEnabled,
   endSession,
@@ -22,13 +25,19 @@ import {
 export type FormResult = { ok: boolean; errors?: Record<string, string>; message?: string };
 
 /**
- * Registers a whole team in one step — no email verification, no approval.
- * The person registering becomes member 1 and is signed in immediately.
+ * Registers a whole team in one step (no email verification). The SREI account
+ * registering becomes member 1 and the team's owner. The team gets an identifier
+ * (SREI-001…) and a status: registered, awaiting approval (if the organizers
+ * approve teams) or waiting list (if all places are taken).
  */
 export async function registerTeam(input: RegisterInput & { website?: string }): Promise<FormResult> {
   if (!compEnabled()) return { ok: false, message: "Registration isn't open yet." };
   if (input.website) return { ok: false, message: "Please try again." }; // honeypot
+  const user = await getUser();
+  if (!user) return { ok: false, message: "Please sign in to your SREI account first." };
   if (!(await rateLimit("comp-register", 10, 60))) return { ok: false, message: "Too many attempts. Please wait a minute." };
+  const existing = await getMyTeamForUser(user.id);
+  if (existing) return { ok: false, message: `Your account is already part of team ${existing.name} (${existing.teamCode ?? ""}). Each person can be in one team only.` };
   const parsed = registerSchema.safeParse(input);
   if (!parsed.success) {
     const errors: Record<string, string> = {};
@@ -38,34 +47,45 @@ export async function registerTeam(input: RegisterInput & { website?: string }):
   const v = parsed.data;
   const client = await pool.connect();
   let memberId = "";
+  let status: TeamStatus = "registered";
+  let teamCode = "";
   try {
     await client.query("begin");
     await client.query("select pg_advisory_xact_lock(7020262)"); // one registration at a time: no race past the team limit
-    const s = (await client.query("select max_teams, registration_open from comp_settings where id = 1")).rows[0];
+    const s = (await client.query("select max_teams, registration_open, require_approval from comp_settings where id = 1")).rows[0];
     if (!s.registration_open) throw new UserError("Registration is closed.");
     const count = Number((await client.query("select count(*) from comp_teams where status = 'registered'")).rows[0].count);
-    if (count >= s.max_teams) throw new UserError(`All ${s.max_teams} team places are taken.`);
+    status = s.require_approval ? "pending" : count >= s.max_teams ? "waitlist" : "registered";
     const color = Number((await client.query("select coalesce(max(color), -1) + 1 c from comp_teams")).rows[0].c);
+    const next = Number(
+      (await client.query(`select coalesce(max(substring(team_code from 6)::int), 0) + 1 n from comp_teams where team_code ~ '^SREI-[0-9]+$'`)).rows[0].n,
+    );
+    teamCode = `SREI-${String(next).padStart(3, "0")}`;
     let team;
     try {
       team = (
         await client.query(
-          `insert into comp_teams (name, name_key, grade, contact_email, join_key, color) values ($1,$2,$3,$4,$5,$6) returning id`,
-          [v.teamName, teamNameKey(v.teamName), v.grade, v.email, token(18), color],
+          `insert into comp_teams (name, name_key, grade, contact_email, join_key, color, status, team_code, owner_user_id)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
+          [v.teamName, teamNameKey(v.teamName), v.grade, v.email, token(18), color, status, teamCode, user.id],
         )
       ).rows[0];
     } catch (e) {
-      if ((e as { code?: string }).code === "23505") throw new UserError("That team name is already taken.", "teamName");
+      if ((e as { code?: string; constraint?: string }).code === "23505") {
+        if ((e as { constraint?: string }).constraint === "comp_teams_code_uq") throw new UserError("Please try again.");
+        throw new UserError("That team name is already taken.", "teamName");
+      }
       throw e;
     }
     const names = [v.member1, v.member2, v.member3];
     for (let i = 0; i < 3; i++) {
       const m = (
-        await client.query(`insert into comp_members (team_id, position, full_name, is_leader) values ($1,$2,$3,$4) returning id`, [
+        await client.query(`insert into comp_members (team_id, position, full_name, is_leader, user_id) values ($1,$2,$3,$4,$5) returning id`, [
           team.id,
           i + 1,
           names[i],
           v.leader === String(i + 1),
+          i === 0 ? user.id : null,
         ])
       ).rows[0];
       if (i === 0) memberId = m.id;
@@ -74,13 +94,25 @@ export async function registerTeam(input: RegisterInput & { website?: string }):
   } catch (e) {
     await client.query("rollback");
     if (e instanceof UserError) return { ok: false, message: e.message, errors: e.field ? { [e.field]: e.message } : undefined };
+    if ((e as { constraint?: string }).constraint === "comp_members_user_uq") return { ok: false, message: "Your account is already part of a team." };
     console.error("[comp] register failed", (e as Error).message);
     return { ok: false, message: "Something went wrong. Please try again." };
   } finally {
     client.release();
   }
-  await startSession({ kind: "member", memberId });
-  redirect("/competition/team?welcome=1");
+  const statusLine =
+    status === "registered" ? "Your team is registered." : status === "pending" ? "Your registration is awaiting approval by the organizers." : "All places are taken, so your team is on the waiting list.";
+  await notify(user.id, {
+    category: "account",
+    title: `Team ${v.teamName} (${teamCode}) registered for the Case Competition`,
+    body: `${statusLine} Share the invite link on your team page with your teammates.`,
+    link: "/competition/team",
+  }).catch(() => {});
+  if (status === "registered") {
+    await startSession({ kind: "member", memberId });
+    redirect("/competition/team?welcome=1");
+  }
+  redirect("/competition/team");
 }
 
 class UserError extends Error {
@@ -89,17 +121,31 @@ class UserError extends Error {
   }
 }
 
-/** A teammate opens the team's invite link and chooses their own name. */
+/** A teammate opens the team's invite link and chooses their own name; it is linked to their SREI account. */
 export async function joinTeam(teamId: string, key: string, memberId: string): Promise<FormResult> {
   if (!compEnabled()) return { ok: false, message: "Not available." };
+  const user = await getUser();
+  if (!user) return { ok: false, message: "Please sign in to your SREI account first." };
   if (!(await rateLimit("comp-join", 20, 60))) return { ok: false, message: "Too many attempts. Please wait a minute." };
-  const rows = await query<{ id: string }>(
-    `select m.id from comp_members m join comp_teams t on t.id = m.team_id
-      where t.id = $1 and t.join_key = $2 and t.status = 'registered' and m.id = $3`,
+  const rows = await query<{ id: string; user_id: string | null; status: TeamStatus; name: string; team_code: string | null }>(
+    `select m.id, m.user_id, t.status, t.name, t.team_code from comp_members m join comp_teams t on t.id = m.team_id
+      where t.id = $1 and t.join_key = $2 and t.status in ('registered','pending','waitlist') and m.id = $3`,
     [teamId, key, memberId],
   );
-  if (!rows[0]) return { ok: false, message: "This invite link isn't valid any more. Ask your team leader for the current link." };
-  await startSession({ kind: "member", memberId });
+  const row = rows[0];
+  if (!row) return { ok: false, message: "This invite link isn't valid any more. Ask your team leader for the current link." };
+  if (row.user_id && row.user_id !== user.id) return { ok: false, message: "That name is already linked to another account. Choose your own name." };
+  const mine = await getMyTeamForUser(user.id);
+  if (mine && mine.memberId !== memberId) return { ok: false, message: `Your account is already part of team ${mine.name}. Each person can be in one team only.` };
+  if (!row.user_id) {
+    try {
+      await query("update comp_members set user_id = $1 where id = $2 and user_id is null", [user.id, memberId]);
+    } catch {
+      return { ok: false, message: "Your account is already part of a team." };
+    }
+    await notify(user.id, { category: "account", title: `You joined team ${row.name}${row.team_code ? ` (${row.team_code})` : ""}`, link: "/competition/team" }).catch(() => {});
+  }
+  if (row.status === "registered") await startSession({ kind: "member", memberId });
   redirect("/competition/team");
 }
 

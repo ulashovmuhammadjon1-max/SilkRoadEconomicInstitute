@@ -9,22 +9,34 @@ import { RouteLine } from "@/components/ornaments/Ornaments";
 import { WithPlaceholders } from "@/components/Placeholder";
 import { NewsletterForm } from "@/components/newsletter/NewsletterForm";
 import { ShareBar } from "@/components/ShareBar";
+import { SaveButton } from "@/components/member/SaveButton";
+import { ViewTracker } from "@/components/member/ViewTracker";
 import { features, turnstileSiteKey } from "@/lib/features";
-import { getAdjacentBriefs, getAllBriefs, getBrief } from "@/lib/content";
+import { listBriefs } from "@/lib/server/posts";
 import { formatDate } from "@/lib/format";
 import { absoluteUrl } from "@/lib/site";
 import { tagToSlug } from "@/lib/tags";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export const dynamicParams = false;
+export const revalidate = 300;
 
-export function generateStaticParams() {
-  return getAllBriefs().map((b) => ({ slug: b.slug }));
+async function getBrief(slug: string) {
+  return (await listBriefs()).find((b) => b.slug === slug);
+}
+
+async function getAdjacentBriefs(slug: string) {
+  const all = await listBriefs();
+  const i = all.findIndex((b) => b.slug === slug);
+  return i === -1 ? {} : { newer: all[i - 1], older: all[i + 1] };
+}
+
+export async function generateStaticParams() {
+  return (await listBriefs()).map((b) => ({ slug: b.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const brief = getBrief((await params).slug);
+  const brief = await getBrief((await params).slug);
   if (!brief) return {};
   return {
     title: brief.title,
@@ -45,9 +57,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function BriefPage({ params }: Props) {
-  const brief = getBrief((await params).slug);
+  const brief = await getBrief((await params).slug);
   if (!brief) notFound();
-  const { older, newer } = getAdjacentBriefs(brief.slug);
+  const { older, newer } = await getAdjacentBriefs(brief.slug);
   const url = absoluteUrl(`/briefs/${brief.slug}`);
   const words = brief.body.split(/\s+/).filter(Boolean).length;
 
@@ -106,7 +118,11 @@ export default async function BriefPage({ params }: Props) {
           <Mdx source={brief.body} variant="article" />
 
           <div className="mt-16 border-t border-cream-300 pt-8">
-            <ShareBar url={url} title={brief.title} />
+            <div className="flex flex-wrap items-center gap-3">
+              <ShareBar url={url} title={brief.title} />
+              {features.accounts && <SaveButton kind="brief" slug={brief.slug} className="text-midnight" />}
+            </div>
+            {features.accounts && <ViewTracker kind="brief" slug={brief.slug} />}
           </div>
           {features.newsletter && (
             <div className="no-print mt-12 rounded-[24px] border border-cream-300 bg-paper p-6">

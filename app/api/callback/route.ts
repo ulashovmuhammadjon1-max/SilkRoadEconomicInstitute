@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Step 2 of the /admin login: GitHub sends the editor back here with a code,
+ * Step 2 of the /cms login: GitHub sends the editor back here with a code,
  * which is exchanged for a token and handed to the admin window.
  */
 export const dynamic = "force-dynamic";
@@ -24,7 +24,7 @@ function reply(status: "success" | "error", content: Record<string, string>, ori
     window.opener.postMessage(message, target);
     window.removeEventListener("message", receive);
   }
-  if (!window.opener) { document.body.textContent = "Please start the login from the /admin page."; return; }
+  if (!window.opener) { document.body.textContent = "Please start the login from the /cms page."; return; }
   window.addEventListener("message", receive);
   window.opener.postMessage("authorizing:github", target);
 })();

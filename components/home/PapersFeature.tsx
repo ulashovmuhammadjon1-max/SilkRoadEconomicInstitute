@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { ViewTransition, type CSSProperties } from "react";
-import { getAllPapers } from "@/lib/content";
+import { listPapers } from "@/lib/server/posts";
 import { joinNames } from "@/lib/format";
 import { isPlaceholder } from "@/lib/site";
 import { Glyph } from "../ornaments/Glyph";
 import { WithPlaceholders } from "../Placeholder";
 
-export function PapersFeature() {
-  const papers = getAllPapers();
+export async function PapersFeature() {
+  const papers = await listPapers();
   const featured = papers.find((p) => p.paperNumber === 0) ?? papers[papers.length - 1];
   const others = papers.filter((p) => p !== featured).slice(0, 2);
   const forthcoming = Math.max(0, 2 - others.length);

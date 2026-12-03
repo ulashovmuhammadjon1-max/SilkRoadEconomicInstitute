@@ -101,7 +101,7 @@ export async function getSession(): Promise<Session | null> {
 
 export async function requireMember() {
   const s = await getSession();
-  if (!s || s.kind !== "member") redirect("/competition/register");
+  if (!s || s.kind !== "member") redirect("/competition/team");
   return s;
 }
 export async function requireOrganizer() {
@@ -146,7 +146,7 @@ export type Settings = {
   code_active: boolean; code_required: boolean; has_code: boolean;
   status: "setup" | "live" | "paused" | "ended";
   discussion_seconds: number; presentation_minutes: number; lock_workspace_at_time_up: boolean;
-  results_finalized: boolean; results_published: boolean;
+  results_finalized: boolean; results_published: boolean; require_approval: boolean;
 };
 
 export async function getSettings(): Promise<Settings> {

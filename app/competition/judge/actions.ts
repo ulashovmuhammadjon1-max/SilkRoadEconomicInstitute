@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { CRITERIA } from "@/lib/comp/ui";
+import { getCriteria, totalMax } from "@/lib/server/comp/criteria";
 import { query } from "@/lib/server/db";
 import { rateLimit } from "@/lib/server/ratelimit";
 import { endSession, getSession, getSettings, judgeLogin } from "@/lib/server/comp/core";
@@ -32,8 +32,13 @@ export async function saveScore(_: R, f: FormData): Promise<R> {
   if (!/^[0-9a-f-]{36}$/.test(teamId) || ![1, 2, 3].includes(round)) return { ok: false, message: "Bad request." };
   const team = await query("select 1 from comp_teams where id = $1 and status = 'registered'", [teamId]);
   if (!team.length) return { ok: false, message: "Team not found." };
+  const criteria = await getCriteria();
   const vals: number[] = [];
-  for (const c of CRITERIA) {
+  for (const c of criteria) {
+    if (c.max === 0) {
+      vals.push(0); // category not used in this competition
+      continue;
+    }
     const raw = String(f.get(c.key) ?? "").trim();
     const v = Number(raw);
     if (raw === "" || !Number.isInteger(v) || v < 0 || v > c.max) return { ok: false, message: `${c.label}: enter a whole number from 0 to ${c.max}.` };
@@ -47,5 +52,5 @@ export async function saveScore(_: R, f: FormData): Promise<R> {
     [s.judgeId, teamId, round, ...vals, comments],
   );
   revalidatePath("/competition/judge", "layout");
-  return { ok: true, message: `Saved: ${vals.reduce((a, b) => a + b, 0)} / 100` };
+  return { ok: true, message: `Saved: ${vals.reduce((a, b) => a + b, 0)} / ${totalMax(criteria)}` };
 }
