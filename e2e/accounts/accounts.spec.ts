@@ -48,6 +48,8 @@ test("private pages redirect signed-out visitors to sign in", async ({ page }) =
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/signin\?next=%2Fdashboard/);
   await page.goto("/account/settings");
+  await page.waitForLoadState("networkidle");
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
   await expect(page).toHaveURL(/\/signin\?next=%2Faccount%2Fsettings/);
 });
 
@@ -89,6 +91,8 @@ test("sign up, create profile, edit it, then delete the account", async ({ page 
   await expect(page.getByRole("heading", { name: /^Welcome back/ })).toBeVisible();
 
   await page.goto("/account/settings");
+  await page.waitForLoadState("networkidle");
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
   await page.getByLabel("School or university").fill("Updated University");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Saved.")).toBeVisible();

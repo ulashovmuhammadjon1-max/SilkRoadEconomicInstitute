@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AdminTitle, Badge, Empty, Flash, TableWrap, btnGhost, fmtDate, input } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/server/admin-auth";
 import { query } from "@/lib/server/db";
-import { updateUser } from "../actions";
+import { addAdmin, updateUser } from "../actions";
 
 export const metadata = { title: "Users" };
 
@@ -30,7 +30,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const [{ n }] = await query<{ n: number }>(`select count(*)::int as n from "user" u ${where}`, params);
   const rows = await query<Row>(
     `select u.id, u.name, u.email, u."createdAt", p.country, p.institution, s.role, s.status,
-       exists (select 1 from admin_users a where a.email = lower(u.email)) as is_admin
+       exists (select 1 from admin_users a where a.user_id = u.id or (a.user_id is null and a.is_owner and a.email = lower(u.email))) as is_admin
      from "user" u
      left join profiles p on p.user_id = u.id
      left join member_settings s on s.user_id = u.id
@@ -65,7 +65,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
       <p className="mb-3 text-sm text-ink-muted">
         {n} {n === 1 ? "account" : "accounts"}
-        {q ? ` matching “${q}”` : ""}. Administrator access is set only in the database and cannot be granted here.
+        {q ? ` matching “${q}”` : ""}. Administrators are managed on the <Link href="/admin/admins" className="link">Administrators</Link> page.
       </p>
 
       {rows.length ? (
@@ -99,9 +99,17 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   </td>
                   <td>
                     {u.is_admin ? (
-                      <span className="text-xs text-ink-muted">Owner account</span>
+                      <Link href="/admin/admins" className="text-xs link">
+                        Manage administrators
+                      </Link>
                     ) : (
                       <div className="flex flex-wrap gap-2">
+                        <form action={addAdmin}>
+                          <input type="hidden" name="email" value={u.email} />
+                          <button type="submit" className="text-xs link">
+                            Make admin
+                          </button>
+                        </form>
                         <form action={updateUser}>
                           <input type="hidden" name="userId" value={u.id} />
                           <input type="hidden" name="back" value={here} />

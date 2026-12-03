@@ -14,7 +14,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const configured = [
     { name: "Database", ok: Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL) },
     { name: "Sign-in secret (BETTER_AUTH_SECRET)", ok: Boolean(process.env.BETTER_AUTH_SECRET) },
-    { name: "Admin and organizer password (ORGANIZER_PASSWORD)", ok: Boolean(process.env.ORGANIZER_PASSWORD) },
+    { name: "Organizer password for the competition panel (ORGANIZER_PASSWORD)", ok: Boolean(process.env.ORGANIZER_PASSWORD) },
     { name: "Email service (RESEND_API_KEY)", ok: Boolean(process.env.RESEND_API_KEY) },
   ];
   return (
@@ -52,9 +52,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <Section title="Administrator access">
         <div className="space-y-2 border border-cream-300 bg-white p-4 text-sm text-ink-soft">
           <p>
-            You are signed in as <strong className="text-navy">{admin.email}</strong>. Administrator access is granted only to emails listed in the
-            database table <code className="font-mono">admin_users</code>, and each sign-in must be confirmed with the admin password. It cannot be granted from
-            this dashboard or by signing up.
+            You are signed in as <strong className="text-navy">{admin.email}</strong>. Administrator access is given to existing accounts on the{" "}
+            <Link href="/admin/admins" className="link">
+              Administrators
+            </Link>{" "}
+            page, and each sign-in must be confirmed with the administrator&rsquo;s own password. It can never be gained by signing up.
           </p>
           <p>
             Team profiles, judges and contact links are edited in the{" "}

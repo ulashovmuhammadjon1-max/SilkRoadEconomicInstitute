@@ -38,7 +38,3 @@ export async function getProfile(userId: string) {
   return rows[0] ?? null;
 }
 
-export async function isAdmin(email: string) {
-  const rows = await query("select 1 from admin_users where email = $1", [email.toLowerCase()]);
-  return rows.length > 0;
-}

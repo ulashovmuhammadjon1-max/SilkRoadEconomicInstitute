@@ -26,3 +26,27 @@ export function useAccount() {
   }, []);
   return user;
 }
+
+// Whether to show the "Admin dashboard" link (display only; /admin checks on the server).
+let adminPending: Promise<string | null> | null = null;
+function loadAdmin() {
+  adminPending ??= fetch("/api/me/admin", { credentials: "same-origin" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => (d?.admin ? String(d.href) : null))
+    .catch(() => null);
+  return adminPending;
+}
+
+/** The admin dashboard link for administrators, or null. Only asked once a member is signed in. */
+export function useAdminLink(signedIn: boolean) {
+  const [href, setHref] = useState<string | null>(null);
+  useEffect(() => {
+    if (!signedIn) return;
+    let live = true;
+    loadAdmin().then((h) => live && setHref(h));
+    return () => {
+      live = false;
+    };
+  }, [signedIn]);
+  return href;
+}

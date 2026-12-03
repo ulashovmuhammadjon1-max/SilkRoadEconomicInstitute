@@ -40,6 +40,7 @@ async function signIn(page: Page, email: string, password: string) {
 async function cleanup() {
   await db.query(`delete from "user" where email like '%@${DOMAIN}' or email = $1`, [OWNER]);
   await db.query(`delete from posts where slug like 'e2e-%'`);
+  await db.query(`delete from admin_users where not is_owner`);
   await db.query(`delete from site_announcements where title like 'E2E %'`);
   await db.query(`delete from "rateLimit"`).catch(() => {});
   await db.query(`delete from rate_limits`).catch(() => {});
@@ -153,6 +154,8 @@ test("B. settings save personal details and notification preferences to the data
   await signIn(page, member.email, member.password);
   await page.waitForURL(/\/dashboard/);
   await page.goto("/account/settings");
+  await page.waitForLoadState("networkidle");
+  await settled(page);
   await expect(page.locator("#account").getByText(member.email)).toBeVisible();
   await page.locator("#institution").fill("Tashkent State University of Economics");
   await page.locator("#country").selectOption("UZ");
@@ -290,11 +293,11 @@ test("D. the owner must pass the step-up before the admin dashboard opens", asyn
   const { ctx, page } = await ownerPage(browser);
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/verify/);
-  await page.getByLabel("Admin password").fill("wrong-password-123");
+  await page.getByLabel("Your password").fill("wrong-password-123");
   await page.getByRole("button", { name: "Continue to the dashboard" }).click();
   await expect(page.getByText("That password is not correct.")).toBeVisible();
   await page.goto("/admin/verify");
-  await page.getByLabel("Admin password").fill(ADMIN_PASSWORD);
+  await page.getByLabel("Your password").fill(ADMIN_PASSWORD);
   await page.getByRole("button", { name: "Continue to the dashboard" }).click();
   await page.waitForURL((u) => u.pathname === "/admin");
   await expect(page.getByText(/Users/).first()).toBeVisible();
@@ -307,7 +310,7 @@ test("D. drafts stay private; publishing makes an article public; deleting needs
   const { ctx, page } = await ownerPage(browser);
   await page.goto("/admin");
   if (page.url().includes("/admin/verify")) {
-    await page.getByLabel("Admin password").fill(ADMIN_PASSWORD);
+    await page.getByLabel("Your password").fill(ADMIN_PASSWORD);
     await page.getByRole("button", { name: "Continue to the dashboard" }).click();
     await page.waitForURL((u) => u.pathname === "/admin");
   }
@@ -350,7 +353,7 @@ test("D. an announcement with notification reaches members; suspending a member 
   const { ctx, page } = await ownerPage(browser);
   await page.goto("/admin/announcements");
   if (page.url().includes("/admin/verify")) {
-    await page.getByLabel("Admin password").fill(ADMIN_PASSWORD);
+    await page.getByLabel("Your password").fill(ADMIN_PASSWORD);
     await page.getByRole("button", { name: "Continue to the dashboard" }).click();
     await page.waitForURL((u) => u.pathname === "/admin");
     await page.goto("/admin/announcements");
@@ -403,4 +406,61 @@ test("mobile @mobile: menu shows member links and the dashboard has no horizonta
     const w = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(w, path).toBeLessThanOrEqual(1);
   }
+});
+
+/* ---------- F. Administrators manage other administrators ---------- */
+
+test("F. an admin adds another admin, who opens the dashboard from the account menu with their own password; then removes them", async ({ browser }) => {
+  const { ctx, page } = await ownerPage(browser);
+  await page.goto("/admin/verify");
+  await page.getByLabel("Your password").fill(ADMIN_PASSWORD);
+  await page.getByRole("button", { name: "Continue to the dashboard" }).click();
+  await page.waitForURL((u) => u.pathname === "/admin");
+
+  // Owner's avatar menu shows the admin link.
+  await page.goto("/articles");
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await expect(page.getByRole("menuitem", { name: "Admin dashboard" })).toHaveAttribute("href", "/admin");
+
+  // Unknown email is refused; existing account is added.
+  await page.goto("/admin/admins");
+  await page.getByLabel("Email of an existing SREI account").fill(`nobody-${Date.now()}@${DOMAIN}`);
+  await page.getByRole("button", { name: "Make administrator" }).click();
+  await expect(page.getByText(/No SREI account uses that email/)).toBeVisible();
+  await page.getByLabel("Email of an existing SREI account").fill(member.email);
+  await page.getByRole("button", { name: "Make administrator" }).click();
+  await expect(page.getByText(/is now an administrator/)).toBeVisible();
+  const table = page.getByRole("region", { name: "Administrators" });
+  await expect(page.locator(`tr[data-admin="${OWNER}"]`)).toContainText("Cannot be removed");
+  await expect(page.locator(`tr[data-admin="${member.email}"]`)).toBeVisible();
+
+  // The new admin: link in the account menu, step-up with their OWN password (not the shared one).
+  const m = await browser.newContext();
+  const mp = await m.newPage();
+  await signIn(mp, member.email, member.password);
+  await mp.waitForURL(/\/dashboard/);
+  await mp.getByRole("button", { name: "Account menu" }).click();
+  await mp.getByRole("menuitem", { name: "Admin dashboard" }).click();
+  await mp.waitForURL(/\/admin\/verify/);
+  await mp.getByLabel("Your password").fill("not-my-password-1");
+  await mp.getByRole("button", { name: "Continue to the dashboard" }).click();
+  await expect(mp.getByText("That password is not correct.")).toBeVisible();
+  await mp.goto("/admin/verify");
+  await mp.waitForLoadState("networkidle");
+  await mp.getByLabel("Your password").fill(member.password);
+  await mp.getByRole("button", { name: "Continue to the dashboard" }).click();
+  await mp.waitForURL((u) => u.pathname === "/admin");
+  // The new admin cannot remove the owner (no button, and the action refuses).
+  await mp.goto("/admin/admins");
+  await expect(mp.locator(`tr[data-admin="${OWNER}"]`).getByRole("button")).toHaveCount(0);
+
+  // Owner removes the new admin; their access ends at once.
+  await page.goto("/admin/admins");
+  await page.locator(`tr[data-admin="${member.email}"]`).getByRole("button", { name: "Remove access" }).click();
+  await expect(page.getByText(/is no longer an administrator/)).toBeVisible();
+  expect((await mp.request.get("/admin")).status()).toBe(404);
+  const log = await db.query(`select action from activity_log where action in ('admin.grant','admin.revoke') and record = $1`, [member.email]);
+  expect(log.rows.map((r) => r.action).sort()).toEqual(["admin.grant", "admin.revoke"]);
+  await m.close();
+  await ctx.close();
 });

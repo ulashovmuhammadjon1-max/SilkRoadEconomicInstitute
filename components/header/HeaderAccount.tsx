@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useAccount } from "./useAccount";
+import { useAccount, useAdminLink } from "./useAccount";
 import { NotificationBell } from "./NotificationBell";
 
 const MENU = [
@@ -18,6 +18,7 @@ const MENU = [
  */
 export function HeaderAccount({ tone = "dark" }: { tone?: "dark" | "light" } = {}) {
   const user = useAccount();
+  const adminHref = useAdminLink(Boolean(user));
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -64,6 +65,14 @@ export function HeaderAccount({ tone = "dark" }: { tone?: "dark" | "light" } = {
                     {m.label}
                   </Link>
                 ))}
+                {adminHref && (
+                  <>
+                    <div className="my-1 border-t border-white/10" />
+                    <Link role="menuitem" href={adminHref} onClick={() => setOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-sm text-turquoise-light hover:bg-white/5 focus-visible:bg-white/5">
+                      Admin dashboard
+                    </Link>
+                  </>
+                )}
                 <div className="my-1 border-t border-white/10" />
                 <button
                   role="menuitem"

@@ -9,7 +9,7 @@ export function VerifyForm() {
     <form action={action} className="mt-8 space-y-4">
       <div>
         <label htmlFor="admin-password" className="mb-1 block text-sm font-medium text-navy">
-          Admin password
+          Your password
         </label>
         <input
           id="admin-password"

@@ -9,13 +9,14 @@ import { query } from "./db";
  * Administrator access. Two server-side checks, both required on every admin
  * request and every admin action:
  *
- * 1. The signed-in account's email is in the `admin_users` table. That table is
- *    changed only directly in the database; no page, API or sign-up writes it.
- * 2. The current sign-in session has been "elevated" by entering the admin
- *    password (the ORGANIZER_PASSWORD server variable). Because sign-up does not
- *    verify email addresses, this second factor stops anyone who registers an
- *    account with the owner's email address from getting in. The elevation is
- *    stored in the database against this session id and expires after 12 hours.
+ * 1. The signed-in account is in the `admin_users` table, matched by account id
+ *    (an email address alone is never enough, because sign-up does not verify
+ *    emails). Only the owner's seeded row also matches by email. Rows are added
+ *    and removed only by an elevated administrator (/admin/admins), never by
+ *    sign-up or any member-facing page.
+ * 2. The current sign-in session has been "elevated" by re-entering the admin's
+ *    own account password (or the ORGANIZER_PASSWORD server variable). The
+ *    elevation is stored against this session id and expires after 12 hours.
  *
  * Nothing here reads roles from the browser, local storage or editable cookies.
  */
@@ -30,14 +31,19 @@ async function currentSession() {
   return { user: s.user, sessionId: s.session.id };
 }
 
-export async function isAdminEmail(email: string) {
-  return (await query("select 1 from admin_users where email = $1", [email.toLowerCase()])).length > 0;
+/** Is this account an administrator? Matched by account id; the owner's seeded row also by email. */
+export async function isAdminAccount(user: { id: string; email: string }) {
+  const rows = await query(
+    "select 1 from admin_users where user_id = $1 or (user_id is null and is_owner and email = $2)",
+    [user.id, user.email.toLowerCase()],
+  );
+  return rows.length > 0;
 }
 
 /** For showing the admin link: only when the email matches AND the session is elevated. Never trusted for access. */
 export async function adminState(): Promise<"none" | "needs-step-up" | "admin"> {
   const s = await currentSession();
-  if (!s || !(await isAdminEmail(s.user.email))) return "none";
+  if (!s || !(await isAdminAccount(s.user))) return "none";
   const ok = await query("select 1 from admin_elevations where session_id = $1 and user_id = $2 and expires_at > now()", [s.sessionId, s.user.id]);
   return ok.length ? "admin" : "needs-step-up";
 }
@@ -49,7 +55,7 @@ export async function adminState(): Promise<"none" | "needs-step-up" | "admin"> 
 export async function requireAdmin(): Promise<AdminUser> {
   const s = await currentSession();
   if (!s) notFound();
-  if (!(await isAdminEmail(s.user.email))) notFound();
+  if (!(await isAdminAccount(s.user))) notFound();
   const ok = await query("select 1 from admin_elevations where session_id = $1 and user_id = $2 and expires_at > now()", [s.sessionId, s.user.id]);
   if (!ok.length) redirect("/admin/verify");
   return { id: s.user.id, email: s.user.email, name: s.user.name, sessionId: s.sessionId };
@@ -58,7 +64,7 @@ export async function requireAdmin(): Promise<AdminUser> {
 /** Same checks as requireAdmin, for API routes: returns null instead of redirecting. */
 export async function adminOrNull(): Promise<AdminUser | null> {
   const s = await currentSession();
-  if (!s || !(await isAdminEmail(s.user.email))) return null;
+  if (!s || !(await isAdminAccount(s.user))) return null;
   const ok = await query("select 1 from admin_elevations where session_id = $1 and user_id = $2 and expires_at > now()", [s.sessionId, s.user.id]);
   return ok.length ? { id: s.user.id, email: s.user.email, name: s.user.name, sessionId: s.sessionId } : null;
 }
@@ -69,13 +75,22 @@ function same(a: string, b: string) {
   return timingSafeEqual(ha, hb);
 }
 
-/** Step-up: checks the admin password against the server variable and elevates this session only. */
-export async function elevate(password: string): Promise<"ok" | "denied" | "not-configured"> {
+async function ownPasswordOk(password: string) {
+  try {
+    await auth.api.verifyPassword({ body: { password }, headers: await headers() });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Step-up: the admin re-enters their own account password (or the server's ORGANIZER_PASSWORD); elevates this session only. */
+export async function elevate(password: string): Promise<"ok" | "denied"> {
   const s = await currentSession();
-  if (!s || !(await isAdminEmail(s.user.email))) return "denied";
+  if (!s || !(await isAdminAccount(s.user))) return "denied";
   const secret = process.env.ORGANIZER_PASSWORD ?? "";
-  if (secret.length < 12) return "not-configured";
-  if (!same(password, secret)) {
+  const ok = (secret.length >= 12 && same(password, secret)) || (await ownPasswordOk(password));
+  if (!ok) {
     await logActivity({ id: s.user.id, email: s.user.email }, "admin.step_up", "", "denied");
     return "denied";
   }
@@ -85,6 +100,8 @@ export async function elevate(password: string): Promise<"ok" | "denied" | "not-
     [s.sessionId, s.user.id, String(ELEVATION_HOURS)],
   );
   await query("delete from admin_elevations where expires_at < now()");
+  // Bind the owner's seeded row to this account on first use.
+  await query("update admin_users set user_id = $1 where user_id is null and is_owner and email = $2", [s.user.id, s.user.email.toLowerCase()]).catch(() => {});
   await logActivity({ id: s.user.id, email: s.user.email }, "admin.step_up", "", "ok");
   return "ok";
 }

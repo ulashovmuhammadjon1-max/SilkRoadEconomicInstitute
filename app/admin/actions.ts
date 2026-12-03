@@ -5,10 +5,10 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { query } from "@/lib/server/db";
 import { rateLimit } from "@/lib/server/ratelimit";
-import { elevate, endElevation, isAdminEmail, logActivity, requireAdmin } from "@/lib/server/admin-auth";
-import { notifyMany } from "@/lib/server/member";
+import { elevate, endElevation, isAdminAccount, logActivity, requireAdmin } from "@/lib/server/admin-auth";
+import { notify, notifyMany } from "@/lib/server/member";
 import { getUser } from "@/lib/server/session";
-import { endSession as endCompSession, organizerLogin } from "@/lib/server/comp/core";
+import { endSession as endCompSession, startOrganizerSession } from "@/lib/server/comp/core";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const back = (path: string, msg: string, key: "msg" | "error" = "msg"): never =>
@@ -20,14 +20,13 @@ export type VerifyState = { error?: string };
 
 export async function verifyAdmin(_: VerifyState, f: FormData): Promise<VerifyState> {
   const user = await getUser();
-  if (!user || !(await isAdminEmail(user.email))) return { error: "Not available." };
-  if (!(await rateLimit("admin-step-up", 5, 600))) return { error: "Too many attempts. Wait 10 minutes and try again." };
+  if (!user || !(await isAdminAccount(user))) return { error: "Not available." };
+  if (!(await rateLimit(`admin-step-up:${user.id}`, 5, 600))) return { error: "Too many attempts. Wait 10 minutes and try again." };
   const password = String(f.get("password") ?? "");
   const r = await elevate(password);
-  if (r === "not-configured") return { error: "Admin access is not configured on the server yet (ORGANIZER_PASSWORD)." };
   if (r === "denied") return { error: "That password is not correct." };
-  // Also open the competition organizer panel for this browser.
-  await organizerLogin(password).catch(() => false);
+  // Administrators also run the Case Competition: open the organizer panel for this browser.
+  await startOrganizerSession().catch(() => {});
   redirect("/admin");
 }
 
@@ -55,7 +54,7 @@ export async function updateUser(f: FormData) {
   const rows = await query<{ email: string }>(`select email from "user" where id = $1`, [userId]);
   if (!rows[0]) back(p.data!.back, "That account no longer exists.", "error");
   const email = rows[0].email;
-  if (op === "suspend" && (await isAdminEmail(email))) {
+  if (op === "suspend" && (await isAdminAccount({ id: userId, email }))) {
     await logActivity(admin, "user.suspend", email, "refused: administrator");
     back(p.data!.back, "Administrator accounts cannot be suspended here.", "error");
   }
@@ -79,6 +78,59 @@ export async function updateUser(f: FormData) {
   }
   revalidatePath("/admin/users");
   back(p.data!.back, "Saved.");
+}
+
+/* ---------------------------- administrators ---------------------------- */
+
+const adminBack = "/admin/admins";
+
+/** Grants administrator access to an existing account. Any elevated administrator may do this; it is logged. */
+export async function addAdmin(f: FormData) {
+  const admin = await requireAdmin();
+  const email = str(f, "email").toLowerCase();
+  if (!z.string().email().max(254).safeParse(email).success) back(adminBack, "Enter a valid email address.", "error");
+  const rows = await query<{ id: string; email: string; name: string }>(`select id, email, name from "user" where lower(email) = $1`, [email]);
+  const u = rows[0];
+  if (!u) {
+    await logActivity(admin, "admin.grant", email, "refused: no account");
+    back(adminBack, "No SREI account uses that email. Ask them to create an account first, then add them here.", "error");
+  }
+  if (await isAdminAccount(u!)) back(adminBack, `${u!.email} is already an administrator.`, "error");
+  const suspended = await query("select 1 from member_settings where user_id = $1 and status = 'suspended'", [u!.id]);
+  if (suspended.length) back(adminBack, "That account is suspended. Reactivate it first.", "error");
+  await query(
+    `insert into admin_users (email, user_id, added_by) values ($1, $2, $3)
+     on conflict (email) do update set user_id = excluded.user_id, added_by = excluded.added_by`,
+    [u!.email.toLowerCase(), u!.id, admin.email],
+  );
+  await notify(u!.id, {
+    category: "account",
+    title: "You are now an administrator",
+    body: "You can open the admin dashboard from your account menu. You will be asked to confirm your password first.",
+    link: "/admin",
+  });
+  await logActivity(admin, "admin.grant", u!.email);
+  revalidatePath(adminBack);
+  back(adminBack, `${u!.name || u!.email} is now an administrator.`);
+}
+
+/** Removes administrator access. The owner account cannot be removed, and you cannot remove yourself. */
+export async function removeAdmin(f: FormData) {
+  const admin = await requireAdmin();
+  const email = str(f, "email").toLowerCase();
+  const rows = await query<{ email: string; user_id: string | null; is_owner: boolean }>("select email, user_id, is_owner from admin_users where email = $1", [email]);
+  const row = rows[0];
+  if (!row) back(adminBack, "That administrator was already removed.", "error");
+  if (row!.is_owner) {
+    await logActivity(admin, "admin.revoke", email, "refused: owner");
+    back(adminBack, "The owner account cannot be removed.", "error");
+  }
+  if (row!.user_id === admin.id || email === admin.email.toLowerCase()) back(adminBack, "You cannot remove your own access. Ask another administrator.", "error");
+  await query("delete from admin_users where email = $1 and not is_owner", [email]);
+  if (row!.user_id) await query("delete from admin_elevations where user_id = $1", [row!.user_id]);
+  await logActivity(admin, "admin.revoke", email);
+  revalidatePath(adminBack);
+  back(adminBack, `${email} is no longer an administrator.`);
 }
 
 /* ---------------------------- categories ---------------------------- */

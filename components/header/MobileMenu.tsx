@@ -5,13 +5,14 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { nav, site } from "@/lib/site";
-import { useAccount } from "./useAccount";
+import { useAccount, useAdminLink } from "./useAccount";
 import { Glyph } from "../ornaments/Glyph";
 import { RouteLine } from "../ornaments/Ornaments";
 
 /** Full-screen cream sheet; items stagger in and a route line draws along the bottom. */
 export function MobileMenu({ accounts = false }: { accounts?: boolean }) {
   const account = useAccount();
+  const adminHref = useAdminLink(Boolean(account));
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
@@ -112,6 +113,7 @@ export function MobileMenu({ accounts = false }: { accounts?: boolean }) {
                     { href: "/notifications", label: "Notifications" },
                     { href: "/saved", label: "Saved" },
                     { href: "/account/settings", label: "Account settings" },
+                    ...(adminHref ? [{ href: adminHref, label: "Admin dashboard" }] : []),
                   ].map((l) => (
                     <Link key={l.href} href={l.href} className="inline-flex min-h-11 items-center rounded-full border border-white/25 px-5 text-sm text-cream">
                       {l.label}

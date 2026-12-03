@@ -119,12 +119,17 @@ export async function requireJudge() {
 export async function organizerLogin(password: string) {
   if (!organizerConfigured()) return false;
   if (!safeEqual(password, process.env.ORGANIZER_PASSWORD!)) return false;
+  await startOrganizerSession();
+  return true;
+}
+
+/** Opens the organizer panel for this browser. Call only after the caller is verified (organizer password or an elevated site admin). */
+export async function startOrganizerSession() {
   const rows = await query<{ id: string }>(
     `insert into comp_judges (name, username, password_hash) values ('Organizer', 'organizer', 'organizer-env-password')
      on conflict (username) do update set active = true returning id`,
   );
   await startSession({ kind: "organizer", judgeId: rows[0].id });
-  return true;
 }
 
 export async function judgeLogin(username: string, password: string) {
