@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import yaml from "js-yaml";
 
-const PAGES = ["/", "/briefs", "/briefs/tag/remittances", "/briefs/2026-11-draft-remittances-exchange-rate", "/papers", "/papers/srei-wp-000", "/forum", "/about", "/contact", "/this-page-does-not-exist"];
+const PAGES = ["/articles", "/articles/01-the-decision-to-leave-why-people-migrate", "/articles/13-uzbekistan-a-country-shaped-by-its-migrants", "/", "/briefs", "/briefs/tag/remittances", "/briefs/2026-11-draft-remittances-exchange-rate", "/papers", "/papers/srei-wp-000", "/forum", "/about", "/contact", "/this-page-does-not-exist"];
 
 /** Scroll the whole page so every reveal has fired. */
 async function scrollThrough(page: import("@playwright/test").Page) {
@@ -139,7 +139,7 @@ test("Decap CMS admin still loads with a valid config", async ({ page, request }
   const r = await request.get("/admin/config.yml");
   expect(r.status()).toBe(200);
   const cfg = yaml.load(await r.text()) as { collections: { name: string }[] };
-  expect(cfg.collections.map((c) => c.name)).toEqual(["briefs", "papers", "settings"]);
+  expect(cfg.collections.map((c) => c.name)).toEqual(["briefs", "papers", "articles", "settings"]);
   expect(fs.existsSync("public/admin/index.html")).toBe(true);
   await page.goto("/admin");
   await expect(page.getByText("Login with GitHub")).toBeVisible({ timeout: 30_000 });

@@ -7,7 +7,7 @@ import { nav } from "@/lib/site";
 export function NavLinks() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="hidden lg:block">
+    <nav aria-label="Main" className="hidden xl:block">
       <ul className="flex items-center gap-7 text-ui">
         {nav.map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -16,7 +16,7 @@ export function NavLinks() {
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`group relative inline-block py-2 ${active ? "text-cream" : "text-cream/70 hover:text-cream"}`}
+                className={`group relative inline-block whitespace-nowrap py-2 ${active ? "text-cream" : "text-cream/70 hover:text-cream"}`}
               >
                 {item.label}
                 <span

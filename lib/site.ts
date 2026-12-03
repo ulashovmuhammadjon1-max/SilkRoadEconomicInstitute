@@ -24,6 +24,7 @@ export const site = {
 export const nav = [
   { href: "/papers", label: t.nav.papers },
   { href: "/briefs", label: t.nav.briefs },
+  { href: "/articles", label: t.nav.articles },
   { href: "/forum", label: t.nav.forum },
   { href: "/about", label: t.nav.about },
   { href: "/contact", label: t.nav.contact },

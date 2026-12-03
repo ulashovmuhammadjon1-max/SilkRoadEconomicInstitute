@@ -1,4 +1,4 @@
-import { getAllBriefs, getAllPapers } from "@/lib/content";
+import { getAllArticles, getAllBriefs, getAllPapers } from "@/lib/content";
 
 export const dynamic = "force-static";
 
@@ -20,6 +20,14 @@ export function GET() {
       title: b.title,
       meta: `${b.date} · ${b.author}`,
       text: `${b.summary} ${b.tags.join(" ")} ${b.author}`,
+    })),
+    ...getAllArticles().map((a) => ({
+      id: `a-${a.slug}`,
+      kind: "Article",
+      url: `/articles/${a.slug}`,
+      title: a.title,
+      meta: `Article ${a.number}`,
+      text: `${a.summary} ${a.body.slice(0, 1500)}`,
     })),
   ];
   return Response.json(docs);

@@ -100,6 +100,30 @@ collections:
               - { label: Value, name: value, widget: string }
       - { label: Extra text (optional), name: body, widget: markdown, required: false }
 
+  - name: articles
+    label: Articles
+    label_singular: Article
+    description: "Explainer articles. No author is shown. Numbers set the reading order."
+    folder: content/articles
+    extension: mdx
+    format: frontmatter
+    create: true
+    slug: "{{fields.number}}-{{slug}}"
+    identifier_field: title
+    preview_path: "articles/{{slug}}"
+    sortable_fields: [number, title]
+    summary: "{{number}}. {{title}}"
+    fields:
+      - { label: Title, name: title, widget: string }
+      - { label: Number (reading order), name: number, widget: number, value_type: int, min: 1 }
+      - label: Part
+        name: part
+        widget: select
+        options: [{ label: "Part I · Understanding Migration", value: "understanding-migration" }, { label: "Part II · Migration in Central Asia", value: "central-asia" }]
+      - { label: Preview text, name: summary, widget: text, hint: "One or two sentences shown on the Articles page." }
+      - { label: Sources, name: sources, widget: list, required: false, hint: "e.g. World Bank, Migration and Development Brief 41 (2024)" }
+      - { label: Text, name: body, widget: markdown, modes: [rich_text, raw] }
+
   - name: settings
     label: Settings & Pages
     editor: { preview: false }

@@ -50,7 +50,7 @@ export default function SearchDialog({ onClose }: { onClose: () => void }) {
         <div className="flex items-center gap-3 border-b border-cream-300 px-5">
           <Glyph name="search" size={20} className="text-gold-dark" />
           <label htmlFor="site-search" className="sr-only">
-            Search briefs and working papers
+            Search articles, briefs and working papers
           </label>
           <input
             id="site-search"
@@ -62,7 +62,7 @@ export default function SearchDialog({ onClose }: { onClose: () => void }) {
               if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
               if (e.key === "Enter" && results[active]) { window.location.assign(results[active].url); }
             }}
-            placeholder="Search briefs and working papers"
+            placeholder="Search articles, briefs and papers"
             autoComplete="off"
             role="combobox"
             aria-expanded={results.length > 0}

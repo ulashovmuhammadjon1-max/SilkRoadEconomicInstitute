@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getAllBriefs, getAllPapers } from "@/lib/content";
+import { getAllArticles, getAllBriefs, getAllPapers } from "@/lib/content";
 import { absoluteUrl } from "@/lib/site";
 import { BRIEF_TAGS, tagToSlug } from "@/lib/tags";
 
@@ -7,7 +7,7 @@ export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
-  const staticPages = ["/", "/papers", "/briefs", "/forum", "/about", "/contact", "/privacy", "/terms"].map((p) => ({
+  const staticPages = ["/", "/papers", "/briefs", "/articles", "/forum", "/about", "/contact", "/privacy", "/terms"].map((p) => ({
     url: absoluteUrl(p),
     lastModified: now,
   }));
@@ -17,5 +17,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
   const briefs = getAllBriefs().map((b) => ({ url: absoluteUrl(`/briefs/${b.slug}`), lastModified: new Date(b.date) }));
   const tags = BRIEF_TAGS.map((t) => ({ url: absoluteUrl(`/briefs/tag/${tagToSlug(t)}`), lastModified: now }));
-  return [...staticPages, ...papers, ...briefs, ...tags];
+  const articles = getAllArticles().map((a) => ({ url: absoluteUrl(`/articles/${a.slug}`), lastModified: now }));
+  return [...staticPages, ...papers, ...briefs, ...articles, ...tags];
 }

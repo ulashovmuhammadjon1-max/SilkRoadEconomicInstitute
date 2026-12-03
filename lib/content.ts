@@ -273,3 +273,63 @@ export function getForum(): ForumData {
   if (!data) throw new Error("[content] content/forum.json is missing");
   return { ...data, pastEditions: data.pastEditions ?? [] };
 }
+
+/* ---------- Articles (explainers) ---------- */
+
+export const ARTICLE_PARTS = [
+  { key: "understanding-migration", no: "I", title: "Understanding Migration", intro: "Why people leave, what they send home, and how migration reshapes families, labour markets and economies." },
+  { key: "central-asia", no: "II", title: "Migration in Central Asia", intro: "How labour migration and remittances shape Uzbekistan, Tajikistan, Kyrgyzstan and the wider region." },
+] as const;
+export type ArticlePartKey = (typeof ARTICLE_PARTS)[number]["key"];
+
+export type Article = {
+  slug: string;
+  number: number;
+  title: string;
+  part: ArticlePartKey;
+  summary: string;
+  sources: string[];
+  words: number;
+  body: string;
+};
+
+let articleCache: Article[] | null = null;
+
+/** All articles in reading order (by number). No author is stored or shown. */
+export function getAllArticles(): Article[] {
+  if (articleCache) return articleCache;
+  const parts = ARTICLE_PARTS.map((p) => p.key) as string[];
+  const items = readDir("articles").map(({ slug, file, data, body }) => {
+    const number = Number(str(data, "number", file));
+    if (!Number.isInteger(number) || number < 1) fail(file, `"number" must be a whole number from 1`);
+    const part = str(data, "part", file)!;
+    if (!parts.includes(part)) fail(file, `"part" must be one of: ${parts.join(", ")}`);
+    return {
+      slug,
+      number,
+      title: str(data, "title", file)!,
+      part: part as ArticlePartKey,
+      summary: str(data, "summary", file)!,
+      sources: list(data, "sources", file),
+      words: body.split(/\s+/).filter(Boolean).length,
+      body,
+    };
+  });
+  const seen = new Map<number, string>();
+  for (const a of items) {
+    if (seen.has(a.number)) throw new Error(`[content] Article number ${a.number} is used twice: ${seen.get(a.number)} and ${a.slug}`);
+    seen.set(a.number, a.slug);
+  }
+  articleCache = items.sort((a, b) => a.number - b.number);
+  return articleCache;
+}
+
+export function getArticle(slug: string) {
+  return getAllArticles().find((a) => a.slug === slug);
+}
+
+export function getAdjacentArticles(slug: string): { prev?: Article; next?: Article } {
+  const all = getAllArticles();
+  const i = all.findIndex((a) => a.slug === slug);
+  return i === -1 ? {} : { prev: all[i - 1], next: all[i + 1] };
+}
