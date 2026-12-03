@@ -1,17 +1,18 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { getAllBriefs } from "@/lib/content";
+import { ARTICLE_PARTS, getAllArticles, getAllBriefs } from "@/lib/content";
 import { formatDate } from "@/lib/format";
 import { BRIEF_TAGS } from "@/lib/tags";
-import { LazyChart } from "../charts/LazyChart";
 import { Glyph } from "../ornaments/Glyph";
 import { BriefsFilter } from "./BriefsFilter";
 
-/** Illustrative shape for the brief TEMPLATE only. Not data: axes and tooltips are hidden. */
-const TEMPLATE_SHAPE = [3, 4, 3.6, 5, 5.4, 4.8, 6.2, 6.8, 6.1, 7.4, 7.9, 8.6].map((v, i) => ({ q: `t${i}`, a: v, b: v * 0.62 + (i % 3) * 0.4 }));
+const partTitle = (key: string) => ARTICLE_PARTS.find((p) => p.key === key)?.title ?? "";
 
 export function BriefsFeature() {
   const briefs = getAllBriefs().map((b) => ({ slug: b.slug, title: b.title, date: formatDate(b.date), summary: b.summary, tags: b.tags }));
+  const articles = getAllArticles();
+  const [lead, ...rest] = articles;
+  const more = rest.slice(0, 5);
   return (
     <section aria-labelledby="briefs-title" className="relative overflow-hidden bg-sand-soft py-24 lg:py-32">
       <div className="page">
@@ -22,65 +23,56 @@ export function BriefsFeature() {
               Small observations. <em className="text-coral-ink">Bigger economic questions.</em>
             </h2>
             <p className="mt-6 max-w-2xl text-lead text-ink-soft" data-reveal="up" style={{ "--d": "120ms" } as CSSProperties}>
-              Our Weekly Briefs turn public economic data into accessible research insights on migration, remittances, and Central Asia.
+              Short, readable pieces that turn public economic research into clear explanations of migration, remittances and Central Asia.
             </p>
           </div>
         </div>
 
         <div className="mt-16 grid gap-8 lg:grid-cols-12">
-          {/* Template card */}
-          <article className="relative rounded-[32px] bg-midnight p-7 text-cream lg:col-span-7 md:p-9" data-reveal="rise" aria-labelledby="tpl-title">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="font-mono text-label uppercase text-gold">Category · Remittances</p>
-              <span className="rounded-full border border-dashed border-cream/40 px-3 py-1 font-mono text-[0.62rem] uppercase tracking-[0.14em] text-cream/75">Format template · not a real brief</span>
-            </div>
-            <h3 id="tpl-title" className="mt-5 font-serif text-h2 text-cream">
-              <span className="placeholder">[Brief title]</span>
-            </h3>
-            <p className="mt-2 font-mono text-xs uppercase tracking-[0.12em] text-cream/60">
-              Date · <span className="placeholder">[Publication date]</span>
-            </p>
-            <div className="mt-6 rounded-2xl bg-cream p-4 text-ink">
-              <div className="flex items-center justify-between">
-                <p className="font-mono text-[0.65rem] uppercase tracking-[0.12em] text-ink-muted">
-                  Chart · <span className="placeholder">[Verified data visualization]</span>
-                </p>
-              </div>
-              <LazyChart
-                type="area"
-                data={TEMPLATE_SHAPE}
-                x="q"
-                series={[{ key: "a", label: "Series A" }, { key: "b", label: "Series B" }]}
-                template
-                height={200}
-                summary="Template chart: an illustrative shape showing where a brief's chart goes. It contains no data."
-              />
-              <p className="mt-1 text-center font-mono text-[0.62rem] uppercase tracking-[0.14em] text-ink-muted">Illustrative shape · not data</p>
-            </div>
-            <p className="mt-6 text-cream/80">
-              Summary · <span className="placeholder">[Approximately 250 words]</span>
-            </p>
-            <p className="mt-3 font-mono text-xs uppercase tracking-[0.12em] text-cream/60">
-              Source · <span className="placeholder">[Data source]</span>
-            </p>
-            <ol className="mt-7 grid grid-cols-2 gap-3 border-t border-white/10 pt-6 sm:grid-cols-4">
-              {["Write the brief", "Publish on the site", "Share on Telegram", "Instagram carousel"].map((s, i) => (
-                <li key={s} className="text-sm text-cream/80">
-                  <span className="block font-mono text-[0.65rem] text-turquoise-light">0{i + 1}</span>
-                  {s}
-                </li>
-              ))}
-            </ol>
-          </article>
+          {/* Featured article */}
+          {lead && (
+            <Link
+              href={`/articles/${lead.slug}`}
+              className="group relative flex flex-col rounded-[32px] bg-midnight p-7 text-cream transition-transform duration-500 hover:-translate-y-1 lg:col-span-7 md:p-9"
+              data-reveal="rise"
+            >
+              <p className="font-mono text-label uppercase text-gold">Article {String(lead.number).padStart(2, "0")} · {partTitle(lead.part)}</p>
+              <h3 className="mt-5 max-w-[22ch] font-serif text-h2 text-cream">{lead.title}</h3>
+              <p className="mt-5 max-w-xl text-lg text-cream/80">{lead.summary}</p>
+              <p className="mt-auto flex items-center gap-3 pt-10 font-mono text-xs uppercase tracking-[0.12em] text-cream/60">
+                {Math.max(1, Math.round(lead.words / 220))} min read
+                <span className="ml-auto inline-flex items-center gap-2 text-turquoise-light">
+                  Read the article <Glyph name="arrow" className="transition-transform duration-500 group-hover:translate-x-1" />
+                </span>
+              </p>
+            </Link>
+          )}
 
-          {/* Latest with filters */}
           <div className="lg:col-span-5" data-reveal="up" style={{ "--d": "150ms" } as CSSProperties}>
-            <p className="font-mono text-label uppercase text-ink-muted">Latest briefs</p>
-            <div className="mt-5">
-              <BriefsFilter briefs={briefs} categories={[...BRIEF_TAGS]} />
-            </div>
-            <Link href="/briefs" className="btn btn-primary mt-4">
-              Explore All Briefs <Glyph name="arrow" className="arrow" />
+            {briefs.length > 0 ? (
+              <>
+                <p className="font-mono text-label uppercase text-ink-muted">Latest briefs</p>
+                <div className="mt-5">
+                  <BriefsFilter briefs={briefs} categories={[...BRIEF_TAGS]} />
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="font-mono text-label uppercase text-ink-muted">More to read</p>
+                <ul className="mt-5 divide-y divide-ink/10 border-y border-ink/10">
+                  {more.map((a) => (
+                    <li key={a.slug}>
+                      <Link href={`/articles/${a.slug}`} className="group flex items-baseline gap-4 py-4">
+                        <span className="font-mono text-xs text-coral-ink">{String(a.number).padStart(2, "0")}</span>
+                        <span className="flex-1 font-serif text-lg leading-snug text-midnight group-hover:underline">{a.title}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <Link href={briefs.length > 0 ? "/briefs" : "/articles"} className="btn btn-primary mt-6">
+              {briefs.length > 0 ? "Explore All Briefs" : `Read all ${articles.length} articles`} <Glyph name="arrow" className="arrow" />
             </Link>
           </div>
         </div>

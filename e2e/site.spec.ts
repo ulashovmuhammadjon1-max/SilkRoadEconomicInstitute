@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import yaml from "js-yaml";
 
-const PAGES = ["/articles", "/articles/01-the-decision-to-leave-why-people-migrate", "/articles/13-uzbekistan-a-country-shaped-by-its-migrants", "/", "/briefs", "/briefs/tag/remittances", "/briefs/2026-11-draft-remittances-exchange-rate", "/papers", "/papers/srei-wp-000", "/forum", "/about", "/contact", "/this-page-does-not-exist"];
+const PAGES = ["/articles", "/articles/01-the-decision-to-leave-why-people-migrate", "/articles/13-uzbekistan-a-country-shaped-by-its-migrants", "/", "/briefs", "/briefs/tag/remittances", "/papers", "/papers/srei-wp-000", "/forum", "/about", "/contact", "/this-page-does-not-exist"];
 
 /** Scroll the whole page so every reveal has fired. */
 async function scrollThrough(page: import("@playwright/test").Page) {
@@ -33,7 +33,7 @@ for (const path of PAGES) {
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
-  for (const path of ["/", "/briefs/2026-11-draft-remittances-exchange-rate", "/forum"]) {
+  for (const path of ["/", "/forum"]) {
     test(`content is visible on ${path}`, async ({ page }) => {
       await page.goto(path);
       await page.waitForTimeout(2500); // load-time CSS animations finish without JS

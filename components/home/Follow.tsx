@@ -21,12 +21,10 @@ export function Follow() {
             <a href={site.telegramUrl} target="_blank" rel="noopener noreferrer" className="btn btn-accent">
               <Glyph name="telegram" size={18} /> Telegram
             </a>
-            {insta ? (
+            {insta && (
               <a href={site.instagramUrl} target="_blank" rel="noopener noreferrer" className="btn border border-cream/30 text-cream hover:bg-cream hover:text-midnight">
                 Instagram
               </a>
-            ) : (
-              <span className="inline-flex min-h-12 items-center rounded-full border border-dashed border-cream/30 px-6 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-cream/70">Instagram · coming soon</span>
             )}
             <Link href="/contact" className="btn border border-cream/30 text-cream hover:bg-cream hover:text-midnight">
               Contact SREI <Glyph name="arrow" className="arrow" />

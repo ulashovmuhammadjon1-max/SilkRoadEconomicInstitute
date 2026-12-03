@@ -45,17 +45,13 @@ export function Footer() {
                 Telegram {site.telegramHandle}
               </a>
             </li>
-            <li>
-              {instaReady ? (
+            {instaReady && (
+              <li>
                 <a href={site.instagramUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white">
                   Instagram {site.instagramHandle}
                 </a>
-              ) : (
-                <span>
-                  Instagram <WithPlaceholders text={site.instagramHandle} />
-                </span>
-              )}
-            </li>
+              </li>
+            )}
             <li>
               <a href="/briefs/feed.xml" className="hover:text-white">
                 RSS · Briefs

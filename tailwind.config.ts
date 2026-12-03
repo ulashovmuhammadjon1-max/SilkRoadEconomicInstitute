@@ -27,6 +27,24 @@ const config: Config = {
         cream: { DEFAULT: "#F7F4EC", 50: "#FBFAF5", 100: "#F7F4EC", 200: "#EDE7D9", 300: "#DDD3BF", 400: "#C8BA9B" },
         ink: { DEFAULT: "#292D35", soft: "#3F4450", muted: "#5A6170" },
         rust: "#A9472F", // errors only
+        // Case Competition palette (app/competition). Bright accents are for fills and
+        // dark backgrounds; their *-ink tints are the text-safe versions on cream.
+        pop: {
+          ink: "#1E1A4D",
+          night: "#151236",
+          cream: "#FFF7EC",
+          paper: "#FFFFFF",
+          line: "#EADFCB",
+          muted: "#5D5A78",
+          orange: "#FF7A1A",
+          "orange-ink": "#B4470B",
+          coral: "#FF6B5B",
+          "coral-ink": "#B83A2E",
+          yellow: "#FFC83D",
+          teal: "#14B8A6",
+          "teal-ink": "#0D7468",
+          purple: "#6D4AFF",
+        },
       },
       fontFamily: {
         serif: ["var(--font-serif)", "Georgia", "serif"],

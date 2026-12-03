@@ -13,14 +13,13 @@ export function PersonCard({ person, index = 0 }: { person: Person; index?: numb
             src={person.photo}
             alt={`Photo of ${person.name}`}
             loading="lazy"
-            className="settle h-full w-full object-cover [filter:url(#duotone)] transition-[filter] duration-700 group-hover:[filter:none]"
+            className="h-full w-full object-cover object-[50%_25%]"
           />
         ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-3 border border-dashed border-gold" role="img" aria-label={`Photo placeholder for ${person.name}`}>
-            <span className="font-serif text-[4rem] leading-none text-navy/70">
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-cream-200 to-[#E7DCC4]" aria-hidden="true">
+            <span className="font-serif text-[4rem] leading-none text-navy/75">
               {person.name.split(/\s+/).slice(0, 2).map((n) => n[0]).join("")}
             </span>
-            <span className="placeholder text-xs">[Photo placeholder]</span>
           </div>
         )}
       </div>

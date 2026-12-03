@@ -16,7 +16,14 @@ export function SubmitButton({ light = false }: { light?: boolean }) {
       </Link>
     );
   }
-  if (isPlaceholder(site.submissionFormUrl) || current.status !== "open") {
+  if (isPlaceholder(site.submissionFormUrl)) {
+    return (
+      <a href={`mailto:${site.email}?subject=${encodeURIComponent(`${current.name}: research submission`)}`} className={`btn ${light ? "btn-primary" : "btn-accent"}`}>
+        Submit by email <Glyph name="mail" className="arrow" />
+      </a>
+    );
+  }
+  if (current.status !== "open") {
     return (
       <p className={`inline-flex min-h-12 items-center gap-3 rounded-full border border-dashed px-6 font-mono text-[0.72rem] uppercase tracking-[0.14em] ${light ? "border-turquoise-ink text-turquoise-ink" : "border-turquoise-light/60 text-turquoise-light"}`}>
         <span className="relative flex h-2 w-2">
@@ -149,11 +156,10 @@ export function ForumFeature() {
                 ))}
               </ul>
             </div>
-            <div className="rounded-[28px] border border-dashed border-lavender/50 p-7" data-reveal="up" style={{ "--d": "200ms" } as CSSProperties}>
+            <div className="rounded-[28px] border border-lavender/40 p-7" data-reveal="up" style={{ "--d": "200ms" } as CSSProperties}>
               <p className="font-mono text-label uppercase text-lavender-light">Academic reviewers</p>
-              <p className="mt-4 text-cream/85">SREI welcomes economics professors and researchers interested in supporting its student research forums.</p>
-              <p className="mt-4 font-mono text-xs uppercase tracking-[0.1em] text-cream/70">
-                <WithPlaceholders text="[Academic reviewer information — to be announced]" />
+              <p className="mt-4 text-cream/85">
+                SREI welcomes economics professors and researchers interested in supporting its student research forums as reviewers or judges.
               </p>
               <Link href="/contact" className="mt-5 inline-flex items-center gap-2 text-sm text-lavender-light hover:text-cream">
                 Get in touch about reviewing <Glyph name="arrow" size={16} />

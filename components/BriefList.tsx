@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Brief } from "@/lib/content";
 import { BRIEF_TAGS, tagToSlug } from "@/lib/tags";
 import { BriefCard } from "./BriefCard";
@@ -14,7 +15,13 @@ export function BriefList({ briefs, all, activeTag }: { briefs: Brief[]; all: Br
         <div className="flex flex-col items-start gap-4 py-24">
           <Waypoint className="text-gold" />
           <p className="font-serif text-h3 text-navy">{activeTag ? `No briefs on ${activeTag} yet.` : "No briefs have been published yet."}</p>
-          <p className="text-ink-muted">New briefs appear here as soon as they are published.</p>
+          <p className="text-ink-muted">
+            New briefs appear here as soon as they are published. In the meantime, read our{" "}
+            <Link href="/articles" className="link">
+              series of articles on migration and remittances
+            </Link>
+            .
+          </p>
         </div>
       ) : (
         <>

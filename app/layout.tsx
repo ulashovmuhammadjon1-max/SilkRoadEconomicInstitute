@@ -1,9 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Inter, Instrument_Serif } from "next/font/google";
-import { ViewTransition } from "react";
 import { Analytics } from "@vercel/analytics/next";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
 import { Revealer } from "@/components/motion/Revealer";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { site } from "@/lib/site";
@@ -67,16 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>
       <body className="flex min-h-screen flex-col">
-        <a href="#main" className="skip-link">
-          Skip to content
-        </a>
-        <Header />
-        <ViewTransition>
-          <main id="main" className="flex-1">
-            {children}
-          </main>
-        </ViewTransition>
-        <Footer />
+        {children}
         <Revealer />
         <SmoothScroll />
         <Analytics />

@@ -3,7 +3,7 @@
 import { track } from "@vercel/analytics";
 import Link from "next/link";
 import { useActionState, useCallback, useEffect, useState } from "react";
-import { subscribe, type SubscribeState } from "@/app/newsletter/actions";
+import { subscribe, type SubscribeState } from "@/app/(site)/newsletter/actions";
 import { Turnstile } from "../account/Turnstile";
 import { Glyph } from "../ornaments/Glyph";
 

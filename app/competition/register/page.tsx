@@ -1,0 +1,58 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { RegisterForm } from "@/components/comp/RegisterForm";
+import { query } from "@/lib/server/db";
+import { compEnabled, getSession, getSettings } from "@/lib/server/comp/core";
+
+export const metadata: Metadata = { title: "Register your team" };
+
+export default async function RegisterPage() {
+  if (!compEnabled()) {
+    return (
+      <section className="page py-24">
+        <h1 className="text-4xl font-black">Registration opens soon</h1>
+        <p className="mt-4 text-pop-muted">The competition platform is being set up. Check back shortly.</p>
+      </section>
+    );
+  }
+  const s = await getSession();
+  if (s?.kind === "member") redirect("/competition/team");
+  const settings = await getSettings();
+  const taken = Number((await query<{ c: string }>("select count(*) c from comp_teams where status='registered'"))[0].c);
+  const spots = Math.max(0, settings.max_teams - taken);
+  const closed = !settings.registration_open || spots === 0;
+  return (
+    <section className="page grid-12 gap-y-10 py-12 md:py-20">
+      <div className="col-span-12 lg:col-span-4">
+        <p className="pop-label !text-pop-orange-ink">Join the competition</p>
+        <h1 className="mt-3 text-5xl font-black leading-[0.95] tracking-tight md:text-6xl">
+          Register your <span className="font-serif font-normal italic">team</span>
+        </h1>
+        <p className="mt-5 text-lg text-pop-muted">One person registers all three members. You&rsquo;ll land in your private team dashboard right away, with a link to share with your teammates.</p>
+        <ul className="mt-8 space-y-3 font-semibold">
+          {["No email confirmation", "No waiting for approval", "Takes under a minute"].map((t) => (
+            <li key={t} className="flex items-center gap-3">
+              <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-pop-teal text-sm text-pop-ink">✓</span>
+              {t}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-8 text-sm text-pop-muted">
+          Already registered? Ask your team leader for your team&rsquo;s invite link, or{" "}
+          <Link href="/competition/team" className="font-semibold underline underline-offset-4">open your dashboard</Link>.
+        </p>
+      </div>
+      <div className="pop-card col-span-12 p-6 md:p-10 lg:col-span-7 lg:col-start-6">
+        {closed ? (
+          <div role="status">
+            <p className="text-2xl font-black">{spots === 0 ? `All ${settings.max_teams} team places are taken.` : "Registration is closed."}</p>
+            <p className="mt-2 text-pop-muted">Follow the announcements for any changes.</p>
+          </div>
+        ) : (
+          <RegisterForm spots={spots} />
+        )}
+      </div>
+    </section>
+  );
+}

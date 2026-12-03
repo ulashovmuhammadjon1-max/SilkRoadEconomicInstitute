@@ -3,7 +3,7 @@
 import { track } from "@vercel/analytics";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { saveProfile } from "@/app/account/actions";
+import { saveProfile } from "@/app/(site)/account/actions";
 import { countryOptions } from "@/lib/countries";
 import { isTooYoung, MIN_AGE, needsGuardian, profileSchema, type ProfileInput } from "@/lib/schemas";
 import { Glyph } from "../ornaments/Glyph";

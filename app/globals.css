@@ -380,3 +380,29 @@ html.js [data-reveal="spine"]:not([data-revealed]) { transform: scaleY(0); }
   .pa-bars rect, .pa-col, .pa-paper, .pa-head { transition: none !important; }
   .pa-col { transform: none; } .pa-line { stroke-dashoffset: 0; transition: none; }
 }
+
+/* ==========================================================================
+   Case Competition (app/competition) — playful, rounded, colorful
+   ========================================================================== */
+@layer components {
+  .pop-btn {
+    @apply inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-sans text-[0.95rem] font-bold transition-[transform,box-shadow,background-color] duration-200 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .pop-btn-ink { @apply bg-pop-ink text-white shadow-[0_6px_0_0_#FF7A1A] hover:-translate-y-0.5 hover:shadow-[0_8px_0_0_#FF7A1A]; }
+  .pop-btn-orange { @apply bg-pop-orange text-pop-ink shadow-[0_6px_0_0_#1E1A4D] hover:-translate-y-0.5 hover:shadow-[0_8px_0_0_#1E1A4D]; }
+  .pop-btn-ghost { @apply border-2 border-pop-ink bg-transparent text-pop-ink hover:bg-pop-ink hover:text-white; }
+  .pop-btn-teal { @apply bg-pop-teal text-pop-ink hover:-translate-y-0.5; }
+  .pop-card { @apply rounded-[28px] border border-pop-line bg-pop-paper shadow-[0_14px_40px_-24px_rgba(30,26,77,0.35)]; }
+  .pop-chip { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.08em]; }
+  .pop-label { @apply text-xs font-bold uppercase tracking-[0.14em] text-pop-muted; }
+  .pop-input {
+    @apply block min-h-12 w-full rounded-2xl border-2 border-pop-line bg-pop-paper px-4 text-base text-pop-ink outline-none transition-colors placeholder:text-pop-muted/70 focus:border-pop-ink aria-[invalid=true]:border-pop-coral-ink;
+  }
+  .comp :focus-visible { outline-color: #6D4AFF; }
+}
+@keyframes pop-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+.pop-in { animation: pop-in 600ms var(--ease-out) both; animation-delay: var(--d, 0ms); }
+@keyframes float-y { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-10px) rotate(var(--r, 0deg)); } }
+.float-y { animation: float-y 6s ease-in-out infinite; animation-delay: var(--d, 0ms); }
+@keyframes confetti-fall { 0% { transform: translateY(-20vh) rotate(0); opacity: 1; } 100% { transform: translateY(110vh) rotate(720deg); opacity: 0.9; } }
+@media (prefers-reduced-motion: reduce) { .pop-in, .float-y { animation: none !important; } .pop-btn { transition: none; } }

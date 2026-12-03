@@ -104,7 +104,7 @@ export function PapersFeature() {
                     </a>
                   ) : (
                     featured.originalPublication && (
-                      <span className="font-mono text-[0.7rem] uppercase tracking-[0.12em] text-ink-muted">Original publication link: coming soon</span>
+                      <span className="font-mono text-[0.7rem] uppercase tracking-[0.12em] text-ink-muted">Published in {featured.originalPublication}</span>
                     )
                   )}
                 </div>

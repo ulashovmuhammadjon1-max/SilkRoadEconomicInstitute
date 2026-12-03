@@ -11,7 +11,7 @@ export function Founder() {
   return (
     <section aria-labelledby="founder-title" className="bg-paper py-24 lg:py-32">
       <div className="page grid-12 gap-y-12">
-        <p className="label col-span-12 lg:col-span-3">08 / Founder</p>
+        <p className="label col-span-12 lg:col-span-3">08 / Founder and Organizer</p>
         <div className="col-span-12 lg:col-span-9">
           <h2 id="founder-title" className="max-w-[18ch] font-serif text-h1 text-midnight" data-reveal="up">
             An initiative built around <em className="text-turquoise-ink">a research question.</em>
@@ -22,11 +22,12 @@ export function Founder() {
           <div className="relative aspect-[4/5] overflow-hidden rounded-[28px] bg-cream" data-reveal="wipe">
             {founder.photo ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={founder.photo} alt={`Portrait of ${founder.name}`} className="settle h-full w-full object-cover" />
+              <img src={founder.photo} alt={`Portrait of ${founder.name}`} className="h-full w-full object-cover object-[50%_25%]" />
             ) : (
-              <div className="flex h-full flex-col items-center justify-center gap-3 border border-dashed border-turquoise/50 [border-radius:inherit]" role="img" aria-label={`Portrait placeholder for ${founder.name}`}>
-                <span className="font-serif text-[5rem] leading-none text-midnight/70">MU</span>
-                <span className="placeholder text-xs">[Portrait photo]</span>
+              <div className="flex h-full items-center justify-center bg-gradient-to-br from-[#E8F3F1] to-cream" aria-hidden="true">
+                <span className="font-serif text-[5.5rem] leading-none text-midnight/80">
+                  {founder.name.split(/\s+/).slice(0, 2).map((n) => n[0]).join("")}
+                </span>
               </div>
             )}
           </div>

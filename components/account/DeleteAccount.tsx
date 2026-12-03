@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { deleteAccount } from "@/app/account/actions";
+import { deleteAccount } from "@/app/(site)/account/actions";
 import { inputCls } from "./Field";
 
 /** Two-step account deletion: open the panel, type DELETE, confirm. */

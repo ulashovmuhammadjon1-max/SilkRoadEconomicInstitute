@@ -15,13 +15,13 @@
     ],
     "timeline": [
       {
-        "label": "Submission deadline",
-        "date": "[date]",
+        "label": "Abstracts accepted by email",
+        "date": "Until the forum begins",
         "isoDate": ""
       },
       {
-        "label": "Finalists announced",
-        "date": "[date]",
+        "label": "Finalists invited",
+        "date": "Before the forum, by email",
         "isoDate": ""
       },
       {
@@ -30,8 +30,8 @@
         "isoDate": "2026-12-12"
       },
       {
-        "label": "Results published",
-        "date": "[date]",
+        "label": "Results shared with participants",
+        "date": "After the forum",
         "isoDate": ""
       }
     ],
@@ -62,7 +62,7 @@
       "Potential publication as an SREI Working Paper for selected research",
       "A mentorship session for first place"
     ],
-    "howToSubmit": "Submit your paper or extended abstract through the submission form. You will receive a confirmation by email.",
+    "howToSubmit": "Email your 300-word abstract (and full paper, if you have one) to the institute. You will receive a confirmation reply.",
     "submissionDeadline": "",
     "forumDateStart": "2026-12-12",
     "forumDateEnd": "2026-12-14",

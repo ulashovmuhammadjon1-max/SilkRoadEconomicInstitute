@@ -1,9 +1,14 @@
 import Link from "next/link";
+import { Footer } from "@/components/Footer";
+import { Header } from "@/components/Header";
 import { Glyph } from "@/components/ornaments/Glyph";
 
 /** 404: a small caravan wanders along a dotted route and loses its way (one 4-second pass, then stops; static under reduced motion). */
 export default function NotFound() {
   return (
+    <>
+    <Header />
+    <main id="main" className="flex-1">
     <section className="page py-24 md:py-32">
       <p className="label">Error 404</p>
       <h1 className="mt-4 max-w-[16ch] font-serif text-h1 text-navy">This caravan has wandered off the route</h1>
@@ -34,5 +39,8 @@ export default function NotFound() {
         </Link>
       </div>
     </section>
+    </main>
+    <Footer />
+    </>
   );
 }
