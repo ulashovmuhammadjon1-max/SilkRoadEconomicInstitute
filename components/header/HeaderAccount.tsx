@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useAccount } from "./useAccount";
 
 type U = { name: string; email: string } | null;
 
@@ -10,16 +11,10 @@ type U = { name: string; email: string } | null;
  * fetched after load, inside a fixed-size slot, so nothing shifts.
  */
 export function HeaderAccount() {
-  const [user, setUser] = useState<U | undefined>(undefined);
+  const user: U | undefined = useAccount();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    fetch("/api/member-auth/get-session", { credentials: "same-origin" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setUser(d?.user ? { name: d.user.name, email: d.user.email } : null))
-      .catch(() => setUser(null));
-  }, []);
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent | KeyboardEvent) => {

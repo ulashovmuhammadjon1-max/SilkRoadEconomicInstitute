@@ -5,11 +5,13 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { nav, site } from "@/lib/site";
+import { useAccount } from "./useAccount";
 import { Glyph } from "../ornaments/Glyph";
 import { RouteLine } from "../ornaments/Ornaments";
 
 /** Full-screen cream sheet; items stagger in and a route line draws along the bottom. */
 export function MobileMenu({ accounts = false }: { accounts?: boolean }) {
+  const signedIn = Boolean(useAccount());
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
@@ -87,7 +89,7 @@ export function MobileMenu({ accounts = false }: { accounts?: boolean }) {
             </div>
             <nav aria-label="Main" className="page flex-1 overflow-y-auto pt-6">
               <ol>
-                {[{ href: "/", label: "Home" }, ...nav].map((item, i) => {
+                {[{ href: "/", label: "Home" }, ...nav.filter((item) => signedIn || !("membersOnly" in item))].map((item, i) => {
                   const active = pathname === item.href;
                   return (
                     <li

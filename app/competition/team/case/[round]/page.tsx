@@ -1,3 +1,4 @@
+import { requireSiteAccount } from "@/lib/server/comp/gate";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { CaseRoom } from "@/components/comp/CaseRoom";
@@ -8,6 +9,7 @@ import { teamLiveState } from "@/lib/server/comp/live";
 export const metadata: Metadata = { title: "Case", robots: { index: false } };
 
 export default async function CasePage({ params }: { params: Promise<{ round: string }> }) {
+  await requireSiteAccount("/competition/team");
   const s = await requireMember();
   const round = Number((await params).round);
   if (![1, 2, 3].includes(round)) redirect("/competition/team");

@@ -6,10 +6,13 @@ import { getProfile, requireUser } from "@/lib/server/session";
 
 export const metadata: Metadata = { title: "Create your profile", robots: { index: false } };
 
-export default async function SetupPage() {
+const safeNext = (n?: string) => (n && n.startsWith("/") && !n.startsWith("//") ? n : "");
+
+export default async function SetupPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   if (!features.accounts) notFound();
-  const user = await requireUser("/account/setup");
-  if (await getProfile(user.id)) redirect("/account");
+  const next = safeNext((await searchParams).next);
+  const user = await requireUser(`/account/setup${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+  if (await getProfile(user.id)) redirect(next || "/account");
   return (
     <section className="page grid-12 gap-y-10 py-16 md:py-24">
       <div className="col-span-12 lg:col-span-4">
@@ -23,7 +26,7 @@ export default async function SetupPage() {
         </ul>
       </div>
       <div className="col-span-12 rounded-[28px] border border-cream-300 bg-paper p-6 md:p-10 lg:col-span-7 lg:col-start-6">
-        <ProfileForm mode="setup" email={user.email} initial={{ fullName: user.name && user.name !== user.email ? user.name : "" }} />
+        <ProfileForm mode="setup" next={next} email={user.email} initial={{ fullName: user.name && user.name !== user.email ? user.name : "" }} />
       </div>
     </section>
   );

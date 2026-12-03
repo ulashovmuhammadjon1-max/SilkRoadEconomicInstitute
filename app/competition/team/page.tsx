@@ -1,3 +1,4 @@
+import { requireSiteAccount } from "@/lib/server/comp/gate";
 import type { Metadata } from "next";
 import { CopyLink } from "@/components/comp/CopyLink";
 import { TeamLive } from "@/components/comp/TeamLive";
@@ -10,6 +11,7 @@ import { signOutTeam } from "../actions";
 export const metadata: Metadata = { title: "Team dashboard", robots: { index: false } };
 
 export default async function TeamDashboard({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
+  await requireSiteAccount("/competition/team");
   const s = await requireMember();
   const { welcome } = await searchParams;
   const team = (await query<{ id: string; name: string; grade: string; color: number; join_key: string; created_at: Date; access_granted_at: Date | null }>(

@@ -1,3 +1,4 @@
+import { requireSiteAccount } from "@/lib/server/comp/gate";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { query } from "@/lib/server/db";
@@ -10,6 +11,7 @@ type ShownPerson = { id: string; kind: string; name: string; title: string; phot
 type Person = { id: string; kind: "founder" | "judge"; name: string; title: string; photo_id: string | null };
 
 export default async function CompetitionHome() {
+  await requireSiteAccount("/competition");
   const enabled = compEnabled();
   const settings = enabled ? await getSettings() : null;
   const maxTeams = settings?.max_teams ?? 10;

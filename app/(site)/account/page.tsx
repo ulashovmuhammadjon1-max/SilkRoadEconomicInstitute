@@ -45,12 +45,22 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       </div>
       {sp.welcome && (
         <p role="status" className="mt-6 rounded-2xl border border-turquoise/40 bg-[#E6F4F3] p-5 text-ink">
-          Your profile is ready. When forum registration opens, you&rsquo;ll be able to submit your research from here.
+          Your profile is ready. You can now register a team for the Economics Case Competition.
         </p>
       )}
 
       <div className="mt-12 grid gap-8 lg:grid-cols-12">
         <div className="space-y-8 lg:col-span-5">
+          <section aria-labelledby="comp-h" className="rounded-[28px] bg-[#FF7A1A] p-7 text-[#1E1A4D]">
+            <h2 id="comp-h" className="font-mono text-label uppercase">
+              Economics Case Competition
+            </h2>
+            <p className="mt-4 font-serif text-h3">Three economic cases. Ten teams. Ten minutes per case.</p>
+            <p className="mt-2">Register your team of three, then enter the code the organizers announce on competition day.</p>
+            <Link href="/competition" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#1E1A4D] px-5 text-sm font-semibold text-white hover:bg-black">
+              Go to the competition <Glyph name="arrow" size={16} />
+            </Link>
+          </section>
           <section aria-labelledby="regs" className="rounded-[28px] bg-midnight p-7 text-cream">
             <h2 id="regs" className="font-mono text-label uppercase text-turquoise-light">
               My forum registrations
@@ -59,7 +69,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             <p className="mt-2 text-cream/75">
               {current.registrationMode === "site" && current.registrationOpen
                 ? "Registration is open."
-                : "On-site registration opens soon. Until then, submissions go through the form on the Forum page."}
+                : "Research submissions for this edition are sent by email. The Forum page explains how."}
             </p>
             <p className="mt-5 text-sm text-cream/60">You have no registrations yet.</p>
             <Link href="/forum" className="mt-6 inline-flex items-center gap-2 text-sm text-turquoise-light hover:text-cream">

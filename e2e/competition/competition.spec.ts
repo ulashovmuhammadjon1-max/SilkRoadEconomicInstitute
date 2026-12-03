@@ -23,6 +23,8 @@ async function wipe() {
   );
   await db.query("update comp_rounds set stage = 'locked', timer_ends_at = null, paused_remaining_ms = null, presentation_ends_at = null");
   await db.query("delete from rate_limits where key like 'comp-%'");
+  await db.query(`delete from "user" where email like '%@comp-test.example'`);
+  await db.query(`delete from "rateLimit"`);
 }
 
 const ctx: Record<string, BrowserContext> = {};
@@ -34,8 +36,28 @@ async function open(browser: Browser, name: string) {
   return pages[name];
 }
 
+let n = 0;
+/** Creates an SREI account (no email confirmation) for whoever is using this page. */
+async function signUp(page: Page, name: string, next = "/competition/register") {
+  await page.goto(next);
+  await expect(page).toHaveURL(/\/signup\?next=/);
+  await page.locator("#name").fill(name);
+  await page.locator("#email").fill(`student${++n}-${Date.now()}@comp-test.example`);
+  await page.locator("#password").fill("student-password-1");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/account\/setup\?next=/);
+  await page.locator("#country").selectOption("UZ");
+  await page.locator("#educationLevel").selectOption("high_school");
+  await page.locator("#institution").fill("Test School");
+  await page.locator("#birthYear").fill("2006");
+  await page.getByRole("button", { name: "Create my profile" }).click();
+  const target = new URL(next, "http://x").pathname;
+  await page.waitForURL((u) => u.pathname === target);
+}
+
 async function register(page: Page, team: string, members: [string, string, string], leader: 1 | 2 | 3 = 1) {
-  await page.goto("/competition/register");
+  await signUp(page, members[0]);
+  await expect(page.getByLabel("Your full name")).toHaveValue(members[0]); // prefilled from the account
   await page.getByLabel("Team name").fill(team);
   await page.getByLabel("Grade").fill("11");
   await page.getByLabel("Your full name").fill(members[0]);
@@ -62,7 +84,24 @@ test.afterAll(async () => {
   await db.end();
 });
 
-test("homepage has no visible placeholders and shows the founder", async ({ page }) => {
+test("the competition is hidden until you sign up", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("header").getByRole("link", { name: "Case Competition" })).toHaveCount(0);
+  for (const url of ["/competition", "/competition/register", "/competition/team", "/competition/results"]) {
+    await page.goto(url);
+    await expect(page, url).toHaveURL(/\/signup\?next=/);
+  }
+  await expect(page.getByRole("heading", { name: /join the Case Competition/ })).toBeVisible();
+  // Organizer and judge logins stay reachable.
+  await page.goto("/competition/organizer/login");
+  await expect(page.getByLabel("Organizer password")).toBeVisible();
+});
+
+test("after sign-up the competition appears; homepage has no placeholders", async ({ browser }) => {
+  const page = await open(browser, "viewer");
+  await signUp(page, "Viewer Student", "/competition");
+  await page.goto("/");
+  await expect(page.locator("header nav").getByRole("link", { name: "Case Competition" }).first()).toBeAttached();
   await page.goto("/competition");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const text = await page.locator("main").innerText();
@@ -101,6 +140,7 @@ test("7 · teammates join by invite link; a team never has more than three membe
   const { rows } = await db.query("select id, join_key from comp_teams where name = 'Silk Traders'");
   const link = `/competition/join/${rows[0].id}?k=${rows[0].join_key}`;
   const b = await open(browser, "a2");
+  await signUp(b, "Bekzod Rakhimov", link);
   await b.goto(link);
   const choices = b.locator("main ul li button");
   await expect(choices).toHaveCount(3);
@@ -108,7 +148,7 @@ test("7 · teammates join by invite link; a team never has more than three membe
   await expect(b).toHaveURL(/\/competition\/team/);
   // A wrong key does not let anyone in.
   const z = await open(browser, "badjoin");
-  await z.goto(`/competition/join/${rows[0].id}?k=wrong-key`);
+  await signUp(z, "Someone Else", `/competition/join/${rows[0].id}?k=wrong-key`);
   await expect(z.getByRole("button", { name: /Aziza Karimova/ })).toHaveCount(0);
   const m = await db.query("select count(*)::int c from comp_members where team_id = $1", [rows[0].id]);
   expect(m.rows[0].c).toBe(3);
@@ -316,7 +356,8 @@ test("22 · judges score independently; averages and totals are calculated", asy
   expect(String(check)).toMatch(/check constraint/);
 });
 
-test("23 · leaderboard stays hidden until the organizer publishes it", async ({ page }) => {
+test("23 · leaderboard stays hidden until the organizer publishes it", async () => {
+  const page = pages.viewer;
   await page.goto("/competition/results");
   await expect(page.getByRole("heading", { name: "Results are being reviewed." })).toBeVisible();
   await expect(page.getByText("Silk Traders")).toHaveCount(0);

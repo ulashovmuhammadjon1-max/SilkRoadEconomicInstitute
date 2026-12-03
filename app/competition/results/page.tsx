@@ -1,3 +1,4 @@
+import { requireSiteAccount } from "@/lib/server/comp/gate";
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { Confetti } from "@/components/comp/Confetti";
@@ -15,6 +16,7 @@ const PLACE = {
 } as const;
 
 export default async function ResultsPage() {
+  await requireSiteAccount("/competition/results");
   const settings = compEnabled() ? await getSettings() : null;
   if (!settings?.results_published) {
     return (

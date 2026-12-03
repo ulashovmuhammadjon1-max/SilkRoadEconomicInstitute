@@ -1,3 +1,4 @@
+import { requireSiteAccount } from "@/lib/server/comp/gate";
 import type { Metadata } from "next";
 import { JoinPicker } from "@/components/comp/JoinPicker";
 import { query } from "@/lib/server/db";
@@ -9,6 +10,7 @@ export const metadata: Metadata = { title: "Join your team", robots: { index: fa
 export default async function JoinPage({ params, searchParams }: { params: Promise<{ team: string }>; searchParams: Promise<{ k?: string }> }) {
   const { team } = await params;
   const { k = "" } = await searchParams;
+  await requireSiteAccount(`/competition/join/${encodeURIComponent(team)}?k=${encodeURIComponent(k)}`);
   const ok = compEnabled() && /^[0-9a-f-]{36}$/.test(team) && k.length > 10;
   const t = ok ? (await query<{ name: string }>("select name from comp_teams where id = $1 and join_key = $2 and status = 'registered'", [team, k]))[0] : undefined;
   if (!t) {

@@ -8,8 +8,8 @@ import { teamColor } from "@/lib/comp/ui";
 type V = { teamName: string; grade: string; email: string; member1: string; member2: string; member3: string; leader: "" | "1" | "2" | "3"; website: string };
 
 /** One-screen team registration. No email verification: submitting signs you straight in. */
-export function RegisterForm({ spots }: { spots: number }) {
-  const [v, setV] = useState<V>({ teamName: "", grade: "", email: "", member1: "", member2: "", member3: "", leader: "", website: "" });
+export function RegisterForm({ spots, defaults }: { spots: number; defaults?: { member1?: string; email?: string } }) {
+  const [v, setV] = useState<V>({ teamName: "", grade: "", email: defaults?.email ?? "", member1: defaults?.member1 ?? "", member2: "", member3: "", leader: "", website: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [pending, start] = useTransition();

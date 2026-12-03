@@ -11,7 +11,7 @@ import { Field, inputCls } from "./Field";
 
 type Initial = Partial<Omit<ProfileInput, "birthYear">> & { birthYear?: number | string };
 
-export function ProfileForm({ initial, email, mode }: { initial: Initial; email: string; mode: "setup" | "edit" }) {
+export function ProfileForm({ initial, email, mode, next = "" }: { initial: Initial; email: string; mode: "setup" | "edit"; next?: string }) {
   const router = useRouter();
   const countries = useMemo(() => countryOptions(), []);
   const [v, setV] = useState<Initial>({ guardianConfirmed: false, ...initial });
@@ -63,7 +63,7 @@ export function ProfileForm({ initial, email, mode }: { initial: Initial; email:
       }
       if (r.created) track("account_created");
       setSaved(true);
-      if (mode === "setup") router.push("/account?welcome=1");
+      if (mode === "setup") router.push(next || "/account?welcome=1");
       else router.refresh();
     });
   }

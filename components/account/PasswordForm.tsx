@@ -57,7 +57,7 @@ export function PasswordForm({ mode, next, turnstileSiteKey }: { mode: Mode; nex
       setErrors({ form: msg });
       return;
     }
-    router.push(signup ? "/account/setup" : next);
+    router.push(signup ? `/account/setup${next !== "/account" ? `?next=${encodeURIComponent(next)}` : ""}` : next);
     router.refresh();
   }
 

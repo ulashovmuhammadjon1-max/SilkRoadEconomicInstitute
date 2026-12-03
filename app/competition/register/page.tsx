@@ -1,3 +1,4 @@
+import { requireSiteAccount } from "@/lib/server/comp/gate";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -8,6 +9,7 @@ import { compEnabled, getSession, getSettings } from "@/lib/server/comp/core";
 export const metadata: Metadata = { title: "Register your team" };
 
 export default async function RegisterPage() {
+  const { user, profile } = await requireSiteAccount("/competition/register");
   if (!compEnabled()) {
     return (
       <section className="page py-24">
@@ -50,7 +52,7 @@ export default async function RegisterPage() {
             <p className="mt-2 text-pop-muted">Follow the announcements for any changes.</p>
           </div>
         ) : (
-          <RegisterForm spots={spots} />
+          <RegisterForm spots={spots} defaults={{ member1: profile.full_name, email: user.email }} />
         )}
       </div>
     </section>

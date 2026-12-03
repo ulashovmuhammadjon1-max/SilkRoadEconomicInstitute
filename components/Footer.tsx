@@ -19,7 +19,7 @@ export function Footer() {
         <nav aria-label="Footer" className="col-span-6 lg:col-span-2 lg:col-start-8">
           <h2 className="font-mono text-label uppercase text-gold">Navigate</h2>
           <ul className="mt-5 space-y-3 text-ui">
-            {[{ href: "/", label: "Home" }, ...nav].map((item) => (
+            {[{ href: "/", label: "Home" }, ...nav.filter((item) => !("membersOnly" in item))].map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className="text-cream/85 hover:text-white">
                   {item.label}
