@@ -86,7 +86,7 @@ test("sign up, create profile, edit it, then delete the account", async ({ page 
   await fillProfile(page, "2000");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/:\d+\/dashboard/);
-  await expect(page.getByRole("heading", { name: "Welcome to the Silk Road Economic Institute" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Welcome back/ })).toBeVisible();
 
   await page.goto("/account/settings");
   await page.getByLabel("School or university").fill("Updated University");
@@ -185,7 +185,7 @@ test("password sign-up: no verification, straight to profile, then sign out and 
   await page.getByLabel("Password", { exact: true }).fill("correct horse 42");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByText("Signed in · Pass")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back, Pass");
 
   // passwords are stored hashed, never in plain text
   const row = (await db.query(`select a.password from account a join "user" u on u.id = a."userId" where u.email = $1`, [email])).rows[0];

@@ -10,7 +10,7 @@ import { features } from "@/lib/features";
 import { query } from "@/lib/server/db";
 import { getSettings } from "@/lib/server/member";
 import { getProfile, requireUser } from "@/lib/server/session";
-import { signOutAction } from "../actions";
+import { signOutAction } from "@/app/(site)/account/actions";
 
 export const metadata: Metadata = { title: "Account settings", robots: { index: false } };
 

@@ -15,7 +15,7 @@ const when = (iso: string) => {
 };
 
 /** Bell with an unread dot; the panel lists the latest notifications with deep links. */
-export function NotificationBell() {
+export function NotificationBell({ tone = "dark" }: { tone?: "dark" | "light" } = {}) {
   const [unread, setUnread] = useState(0);
   const [items, setItems] = useState<Item[] | null>(null);
   const [open, setOpen] = useState(false);
@@ -67,10 +67,10 @@ export function NotificationBell() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls="notification-panel"
-        className="relative inline-flex h-10 w-10 items-center justify-center text-cream/80 hover:text-cream"
+        className={`relative inline-flex h-10 w-10 items-center justify-center ${tone === "light" ? "rounded-full text-midnight/75 hover:bg-cream-100 hover:text-midnight" : "text-cream/80 hover:text-cream"}`}
       >
         <Glyph name="bell" size={22} />
-        {unread > 0 && <span data-testid="unread-dot" className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-coral ring-2 ring-midnight" />}
+        {unread > 0 && <span data-testid="unread-dot" className={`absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-coral ring-2 ${tone === "light" ? "ring-white" : "ring-midnight"}`} />}
         <span className="sr-only">{unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}</span>
       </button>
       {open && (

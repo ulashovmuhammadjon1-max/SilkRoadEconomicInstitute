@@ -29,8 +29,8 @@ export function SearchButton() {
         aria-keyshortcuts="/"
       >
         <Glyph name="search" size={20} />
-        <span className="sr-only xl:not-sr-only">Search</span>
-        <kbd className="hidden rounded border border-white/20 px-1.5 font-mono text-[0.7rem] text-cream/60 xl:inline">/</kbd>
+        <span className="sr-only min-[1600px]:not-sr-only">Search</span>
+        <kbd className="hidden rounded border border-white/20 px-1.5 font-mono text-[0.7rem] text-cream/60 min-[1600px]:inline">/</kbd>
       </button>
       {open && <SearchDialog onClose={() => setOpen(false)} />}
     </>

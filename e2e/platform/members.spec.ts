@@ -66,7 +66,7 @@ test("A. visitors see the public site, the full navigation and public event page
   await expect(page.getByText("No articles match")).toBeVisible();
 
   await page.goto(ARTICLE);
-  await expect(page.getByText("Silk Road Economic Institute").first()).toBeVisible();
+  await expect(page.locator("main").getByText("Silk Road Economic Institute").first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign in to save" }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Related articles" })).toBeVisible();
 
@@ -87,13 +87,25 @@ test("A. visitors see the public site, the full navigation and public event page
 test("B. a new member signs up in one step and lands on the member dashboard", async ({ page }) => {
   await signUp(page, member);
   await page.waitForURL(/\/dashboard\?welcome=1/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to the Silk Road Economic Institute");
-  await expect(page.getByText("Signed in · Aziza")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome, Aziza");
+  await expect(page.getByText("Your account is ready. Where would you like to start?")).toBeVisible();
+  // Scholarly-style choices instead of research lists.
+  const go = page.locator("section", { has: page.getByRole("heading", { name: "Where would you like to go?" }) });
+  for (const name of ["Articles", "Research Forum", "Case Competition", "Saved library", "Notifications", "Account settings"]) {
+    await expect(go.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
+  }
+  await expect(go.getByRole("link", { name: /^Articles/ })).toHaveAttribute("href", "/articles");
+  await expect(page.locator("main")).not.toContainText("Working paper");
+  await expect(page.locator("main")).not.toContainText("Weekly brief");
+  await expect(page.getByRole("link", { name: "Admin dashboard" })).toHaveCount(0);
+  // Sidebar
+  const side = page.getByRole("navigation", { name: "Member" }).first();
+  await expect(side.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByText("Nothing here yet, and that is fine.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Upcoming activities" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Upcoming", exact: true })).toBeVisible();
   await expect(page.getByText("Winter 2026 Research Forum").first()).toBeVisible();
   // No personal details in the header.
-  await expect(page.locator("header[data-site-header]")).not.toContainText(member.email);
+  await expect(page.locator("header").first()).not.toContainText(member.email);
 
   const results = await new AxeBuilder({ page: page as never }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(results.violations.map((v) => v.id)).toEqual([]);
@@ -163,8 +175,10 @@ test("B. saving an article puts it in the library and on the dashboard; removing
   await page.goto("/saved");
   await expect(page.getByRole("link", { name: "The Decision to Leave: Why People Migrate" })).toBeVisible();
   await page.goto("/dashboard");
-  await expect(page.getByRole("heading", { name: "Recently viewed" })).toBeVisible();
-  await expect(page.locator("#saved-h").locator("..").locator("..")).toContainText("The Decision to Leave");
+  const articlesCard = page.locator("main").getByRole("link", { name: /^Articles/ });
+  await expect(articlesCard).toContainText("Continue reading");
+  await expect(articlesCard).toContainText("The Decision to Leave");
+  await expect(page.locator("main").getByRole("link", { name: /^Saved library/ })).toContainText("1 saved");
 
   await page.goto("/saved");
   await page.getByRole("button", { name: /Remove/ }).click();
@@ -176,7 +190,8 @@ test("B. saving an article puts it in the library and on the dashboard; removing
 test("C. a returning member signs in to the dashboard and can change the password", async ({ page }) => {
   await signIn(page, member.email, member.password);
   await page.waitForURL(/\/dashboard$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome to the Silk Road Economic Institute");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back, Aziza");
+  await expect(page.getByText("What would you like to work on today?")).toBeVisible();
   await page.goto("/account/settings#security");
   await page.locator("#currentPassword").fill(member.password);
   await page.locator("#newPassword").fill("member-password-2");
@@ -323,11 +338,12 @@ test("mobile @mobile: menu shows member links and the dashboard has no horizonta
   const sw = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(sw).toBeLessThanOrEqual(1);
   await page.getByRole("button", { name: "Open menu" }).click();
-  const dialog = page.getByRole("dialog", { name: "Menu" });
-  await expect(dialog.getByRole("link", { name: "Case Competition" })).toBeVisible();
-  await expect(dialog.getByRole("link", { name: "My dashboard" })).toBeVisible();
-  await expect(dialog.getByRole("link", { name: "Account settings" })).toBeVisible();
+  const drawer = page.locator("#member-drawer");
+  await expect(drawer.getByRole("link", { name: "Case Competition" })).toBeVisible();
+  await expect(drawer.getByRole("link", { name: "Articles" })).toBeVisible();
+  await expect(drawer.getByRole("link", { name: "Settings" })).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
   for (const path of ["/articles", "/account/settings", "/saved", "/notifications", "/forum", "/competition"]) {
     await page.goto(path);
     const w = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

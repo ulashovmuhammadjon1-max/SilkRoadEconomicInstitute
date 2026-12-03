@@ -16,7 +16,7 @@ const MENU = [
  * "Sign in" link, or the notification bell and an initials menu.
  * No personal details are shown in the header itself.
  */
-export function HeaderAccount() {
+export function HeaderAccount({ tone = "dark" }: { tone?: "dark" | "light" } = {}) {
   const user = useAccount();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -44,7 +44,7 @@ export function HeaderAccount() {
         </Link>
       ) : (
         <>
-          <NotificationBell />
+          <NotificationBell tone={tone} />
           <div ref={ref} className="relative">
             <button
               type="button"
