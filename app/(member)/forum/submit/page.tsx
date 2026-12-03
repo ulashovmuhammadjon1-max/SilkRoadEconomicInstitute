@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { SubmissionForm } from "@/components/forum/SubmissionForm";
 import { StatusBadge } from "@/components/forum/StatusBadge";
-import { PageHeader } from "@/components/PageHeader";
+import { AppPageHeader } from "@/components/member/AppPageHeader";
 import { features } from "@/lib/features";
 import { canEdit, deadlinePassed, formatDeadline, getCurrentEdition, getMySubmission } from "@/lib/server/forum";
 import { getProfile, getUser } from "@/lib/server/session";
@@ -21,13 +21,15 @@ export default async function SubmitPage() {
 
   return (
     <>
-      <PageHeader section="06" eyebrow="Research Forum" title={`Submit to the ${edition.name}`}>
+      <div className="mx-auto w-full max-w-6xl px-4 pb-8 pt-8 md:px-8 md:pt-10">
+      <AppPageHeader icon="forum" crumb={{ href: "/dashboard/forum", label: "Research Forum" }} title={`Submit to the ${edition.name}`}>
         {edition.submissionDeadline
           ? `Deadline: ${formatDeadline(edition.submissionDeadline)}.`
           : "The submission deadline will be announced."}{" "}
         You can save a draft and come back before you submit.
-      </PageHeader>
-      <section className="page pb-24">
+      </AppPageHeader>
+      </div>
+      <section className="mx-auto w-full max-w-6xl px-4 pb-16 md:px-8">
         <div className="max-w-3xl">
           {submission && (
             <p className="mb-6 flex flex-wrap items-center gap-3 text-ink-soft">
@@ -75,7 +77,7 @@ export default async function SubmitPage() {
               <p>
                 {deadlinePassed(edition) ? "The submission deadline for this edition has passed." : "Submissions for this edition are not open on the site yet."}
               </p>
-              <Link href="/forum" className="link mt-3 inline-block">
+              <Link href="/dashboard/forum" className="link mt-3 inline-block">
                 Back to the Research Forum
               </Link>
             </div>

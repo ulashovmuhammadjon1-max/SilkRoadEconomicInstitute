@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AppPageHeader } from "@/components/member/AppPageHeader";
 import { notFound } from "next/navigation";
 import { features } from "@/lib/features";
 import { listNotifications } from "@/lib/server/member";
@@ -17,15 +18,9 @@ export default async function NotificationsPage() {
   const items = await listNotifications(user.id, 100);
   const unread = items.filter((n) => !n.read_at).length;
   return (
-    <section className="page py-14 md:py-20">
-      <p className="label">
-        <Link href="/dashboard" className="hover:text-midnight">
-          Dashboard
-        </Link>{" "}
-        / Notifications
-      </p>
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-serif text-h1 text-midnight">Notifications</h1>
+    <section className="mx-auto w-full max-w-6xl px-4 py-8 md:px-8 md:py-10">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <AppPageHeader icon="bell" title="Notifications" />
         {unread > 0 && (
           <form action={markAllRead}>
             <button type="submit" className="btn btn-ghost min-h-11">

@@ -406,3 +406,8 @@ html.js [data-reveal="spine"]:not([data-revealed]) { transform: scaleY(0); }
 .float-y { animation: float-y 6s ease-in-out infinite; animation-delay: var(--d, 0ms); }
 @keyframes confetti-fall { 0% { transform: translateY(-20vh) rotate(0); opacity: 1; } 100% { transform: translateY(110vh) rotate(720deg); opacity: 0.9; } }
 @media (prefers-reduced-motion: reduce) { .pop-in, .float-y { animation: none !important; } .pop-btn { transition: none; } }
+
+/* Member area: each page and tab panel eases in. */
+@keyframes app-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.app-in { animation: app-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .app-in { animation: none; } }

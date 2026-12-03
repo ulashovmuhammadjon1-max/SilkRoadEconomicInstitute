@@ -9,6 +9,7 @@ export type NavSection = { title?: string; items: { href: string; label: string;
 
 function isActive(pathname: string, href: string) {
   if (href === "/dashboard") return pathname === "/dashboard";
+  if (href === "/dashboard/forum" && pathname === "/forum/submit") return true;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

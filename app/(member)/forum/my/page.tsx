@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/forum/StatusBadge";
-import { PageHeader } from "@/components/PageHeader";
+import { AppPageHeader } from "@/components/member/AppPageHeader";
 import { features } from "@/lib/features";
 import { canEdit, getCurrentEdition, listMySubmissions } from "@/lib/server/forum";
 import { requireUser } from "@/lib/server/session";
@@ -20,10 +20,12 @@ export default async function MyForumPage() {
 
   return (
     <>
-      <PageHeader section="06" eyebrow="Research Forum" title="My Research Forum">
+      <div className="mx-auto w-full max-w-6xl px-4 pb-8 pt-8 md:px-8 md:pt-10">
+      <AppPageHeader icon="doc" crumb={{ href: "/dashboard/forum", label: "Research Forum" }} title="My Research Forum">
         Your registrations and submissions, with their review status.
-      </PageHeader>
-      <section className="page pb-24">
+      </AppPageHeader>
+      </div>
+      <section className="mx-auto w-full max-w-6xl px-4 pb-16 md:px-8">
         <div className="max-w-4xl">
           {subs.length === 0 ? (
             <div className="border-y border-cream-300 py-10">
@@ -31,7 +33,7 @@ export default async function MyForumPage() {
               <p className="mt-2 max-w-measure text-ink-soft">
                 When you register for an edition, your submission and its status will appear here.
               </p>
-              <Link href="/forum" className="btn btn-primary mt-6">
+              <Link href="/dashboard/forum" className="btn btn-primary mt-6">
                 See the {current.name}
               </Link>
             </div>

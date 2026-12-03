@@ -25,6 +25,11 @@ async function signUp(page: Page, u: { name: string; email: string; password: st
   await page.getByRole("button", { name: "Create account" }).click();
 }
 
+/** Waits for page-enter animations to finish (contrast checks are meaningless mid-fade). */
+async function settled(page: Page) {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+}
+
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/signin");
   await page.locator("#email").fill(email);
@@ -61,7 +66,7 @@ test("A. visitors see the public site, the full navigation and public event page
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Articles");
   await expect(page.getByRole("heading", { name: "Categories" })).toBeVisible();
   await page.getByLabel("Search articles").fill("remittances");
-  await expect(page.getByText(/of 20 articles/)).toBeVisible();
+  await expect(page.getByText(/of 45 articles/)).toBeVisible();
   await page.getByLabel("Search articles").fill("zzzzqqq");
   await expect(page.getByText("No articles match")).toBeVisible();
 
@@ -94,7 +99,7 @@ test("B. a new member signs up in one step and lands on the member dashboard", a
   for (const name of ["Articles", "Research Forum", "Case Competition", "Saved library", "Notifications", "Account settings"]) {
     await expect(go.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
   }
-  await expect(go.getByRole("link", { name: /^Articles/ })).toHaveAttribute("href", "/articles");
+  await expect(go.getByRole("link", { name: /^Articles/ })).toHaveAttribute("href", "/dashboard/articles");
   await expect(page.locator("main")).not.toContainText("Working paper");
   await expect(page.locator("main")).not.toContainText("Weekly brief");
   await expect(page.getByRole("link", { name: "Admin dashboard" })).toHaveCount(0);
@@ -106,6 +111,8 @@ test("B. a new member signs up in one step and lands on the member dashboard", a
   await expect(page.getByText("Winter 2026 Research Forum").first()).toBeVisible();
   // No personal details in the header.
   await expect(page.locator("header").first()).not.toContainText(member.email);
+
+  await settled(page);
 
   const results = await new AxeBuilder({ page: page as never }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(results.violations.map((v) => v.id)).toEqual([]);
@@ -187,12 +194,59 @@ test("B. saving an article puts it in the library and on the dashboard; removing
 
 /* ---------- C. Returning member ---------- */
 
+test("B. Articles, Research Forum and Case Competition open inside the member area", async ({ page }) => {
+  await signIn(page, member.email, member.password);
+  await page.waitForURL(/\/dashboard/);
+  const side = page.getByRole("navigation", { name: "Member" }).first();
+
+  await side.getByRole("link", { name: "Articles" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/articles$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Articles");
+  await expect(side.getByRole("link", { name: "Articles" })).toHaveAttribute("aria-current", "page");
+  await page.getByPlaceholder("Title, author, topic or keyword").fill("decision to leave");
+  await page.locator("#browse").getByRole("link", { name: "The Decision to Leave: Why People Migrate" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/articles\/[a-z0-9-]+$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("The Decision to Leave: Why People Migrate");
+  await expect(side).toBeVisible(); // still in the member area, no public hero
+  await expect(page.locator("header[data-site-header]")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /All articles/ }).first()).toHaveAttribute("href", "/dashboard/articles");
+
+  await side.getByRole("link", { name: "Research Forum" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/forum$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Research Forum");
+  await expect(page.getByRole("heading", { name: "Winter 2026 Research Forum" })).toBeVisible();
+  const tabs = page.getByRole("tablist", { name: "Edition details" });
+  await tabs.getByRole("tab", { name: "Questions" }).click();
+  await expect(page.getByText("Do I need an account?")).toBeVisible();
+
+  await side.getByRole("link", { name: "Case Competition" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/competition$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Case Competition");
+  await page.getByRole("tab", { name: "Who can take part" }).click();
+  await expect(page.getByText("Teams of exactly three.", { exact: false })).toBeVisible();
+
+  await settled(page);
+
+  const results = await new AxeBuilder({ page: page as never }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(results.violations.map((v) => v.id)).toEqual([]);
+  await page.goto("/dashboard/forum");
+  await settled(page);
+  const r2 = await new AxeBuilder({ page: page as never }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(r2.violations.map((v) => v.id)).toEqual([]);
+  await page.goto("/dashboard/articles");
+  await settled(page);
+  const r3 = await new AxeBuilder({ page: page as never }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(r3.violations.map((v) => v.id)).toEqual([]);
+});
+
 test("C. a returning member signs in to the dashboard and can change the password", async ({ page }) => {
   await signIn(page, member.email, member.password);
   await page.waitForURL(/\/dashboard$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome back, Aziza");
   await expect(page.getByText("What would you like to work on today?")).toBeVisible();
   await page.goto("/account/settings#security");
+  await page.waitForLoadState("networkidle");
+  await settled(page);
   await page.locator("#currentPassword").fill(member.password);
   await page.locator("#newPassword").fill("member-password-2");
   await page.getByRole("button", { name: "Change password" }).click();

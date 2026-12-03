@@ -63,7 +63,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   const destinations: Destination[] = [
     {
-      href: continueTo ? `/articles/${continueTo.slug}` : "/articles",
+      href: continueTo ? `/dashboard/articles/${continueTo.slug}` : "/dashboard/articles",
       icon: "book",
       title: "Articles",
       text: continueTo
@@ -74,7 +74,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       tint: "bg-turquoise/10 text-turquoise-ink",
     },
     {
-      href: forum.length ? "/forum/my" : "/forum",
+      href: "/dashboard/forum",
       icon: "forum",
       title: "Research Forum",
       text: forum.length
@@ -86,7 +86,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       tint: "bg-coral/15 text-coral-ink",
     },
     {
-      href: team ? "/competition/team" : "/competition",
+      href: "/dashboard/competition",
       icon: "trophy",
       title: "Case Competition",
       text: team
@@ -256,7 +256,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 .filter((a) => !deadlines.some((d) => d.label.startsWith(a.title)))
                 .map((a) => (
                   <li key={a.key}>
-                    <Link href={a.href} className="block hover:text-turquoise-ink">
+                    <Link href={a.key === "forum" ? "/dashboard/forum" : a.key === "competition" ? "/dashboard/competition" : a.href} className="block hover:text-turquoise-ink">
                       <span className="flex items-center gap-2">
                         <span className="font-mono text-[0.7rem] uppercase tracking-[0.1em] text-ink-muted">{a.kind}</span>
                         <StatusTag status={a.status} />

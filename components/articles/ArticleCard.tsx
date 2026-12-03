@@ -16,7 +16,8 @@ export type CardPost = {
 export const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /** Editorial article card: category, title, summary, byline, date and reading time. */
-export function ArticleCard({ a, large = false, headingLevel = 3 }: { a: CardPost; large?: boolean; headingLevel?: 2 | 3 }) {
+export function ArticleCard({ a, large = false, headingLevel = 3, base = "/articles" }: { a: CardPost; large?: boolean; headingLevel?: 2 | 3; base?: string }) {
+  const catHref = (slug: string) => (base === "/articles" ? `/articles/category/${slug}` : `${base}?category=${slug}#browse`);
   const H = headingLevel === 2 ? "h2" : "h3";
   return (
     <article className="group relative flex h-full flex-col border-t border-midnight pt-5">
@@ -26,7 +27,7 @@ export function ArticleCard({ a, large = false, headingLevel = 3 }: { a: CardPos
       ) : null}
       <p className="font-mono text-[0.7rem] uppercase tracking-[0.1em] text-turquoise-ink">
         {a.category ? (
-          <Link href={`/articles/category/${a.category.slug}`} className="relative z-10 hover:text-midnight">
+          <Link href={catHref(a.category.slug)} className="relative z-10 hover:text-midnight">
             {a.category.name}
           </Link>
         ) : (
@@ -35,7 +36,7 @@ export function ArticleCard({ a, large = false, headingLevel = 3 }: { a: CardPos
         {a.number ? <span className="text-ink-muted"> · No. {String(a.number).padStart(2, "0")}</span> : null}
       </p>
       <H className={`mt-3 font-serif text-midnight ${large ? "text-h2" : "text-h3"}`}>
-        <Link href={`/articles/${a.slug}`} className="after:absolute after:inset-0 group-hover:text-turquoise-ink">
+        <Link href={`${base}/${a.slug}`} className="after:absolute after:inset-0 group-hover:text-turquoise-ink">
           {a.title}
         </Link>
       </H>

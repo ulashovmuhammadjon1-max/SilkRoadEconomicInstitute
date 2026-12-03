@@ -12,7 +12,7 @@ const SORTS = [
 ] as const;
 
 /** Search, category filter and sorting for the article list. State lives in the URL, so results can be shared. */
-export function ArticleBrowser({ articles, categories }: { articles: CardPost[]; categories: { slug: string; name: string; count: number }[] }) {
+export function ArticleBrowser({ articles, categories, base }: { articles: CardPost[]; categories: { slug: string; name: string; count: number }[]; base?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
@@ -91,7 +91,7 @@ export function ArticleBrowser({ articles, categories }: { articles: CardPost[];
         <ul className="mt-6 grid gap-x-10 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
           {shown.map((a) => (
             <li key={a.slug}>
-              <ArticleCard a={a} />
+              <ArticleCard a={a} base={base} />
             </li>
           ))}
         </ul>

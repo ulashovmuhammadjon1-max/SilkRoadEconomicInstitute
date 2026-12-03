@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AppPageHeader } from "@/components/member/AppPageHeader";
 import { notFound, redirect } from "next/navigation";
 import { ChangePassword } from "@/components/account/ChangePassword";
 import { DeleteAccount } from "@/components/account/DeleteAccount";
@@ -35,17 +36,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const created = new Date(user.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
   return (
-    <section className="page py-14 md:py-20">
-      <p className="label">
-        <Link href="/dashboard" className="hover:text-midnight">
-          Dashboard
-        </Link>{" "}
-        / Settings
-      </p>
-      <h1 className="mt-3 font-serif text-h1 text-midnight">Account settings</h1>
+    <section className="mx-auto w-full max-w-6xl px-4 py-8 md:px-8 md:py-10">
+      <AppPageHeader icon="gear" title="Account settings">
+        Your profile, email preferences, password and privacy.
+      </AppPageHeader>
       <div className="mt-10 grid gap-10 lg:grid-cols-12">
         <nav aria-label="Settings sections" className="lg:col-span-3">
-          <ul className="flex flex-wrap gap-x-5 gap-y-2 border-b border-cream-300 pb-4 text-ui lg:sticky lg:top-28 lg:block lg:space-y-3 lg:border-b-0 lg:border-l lg:pb-0 lg:pl-5">
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 border-b border-cream-300 pb-4 text-ui lg:sticky lg:top-24 lg:block lg:space-y-3 lg:border-b-0 lg:border-l lg:pb-0 lg:pl-5">
             {SECTIONS.map((s) => (
               <li key={s.id}>
                 <a href={`#${s.id}`} className="text-ink-soft hover:text-midnight">

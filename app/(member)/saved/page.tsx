@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AppPageHeader } from "@/components/member/AppPageHeader";
 import { notFound } from "next/navigation";
 import { features } from "@/lib/features";
 import { listSaved } from "@/lib/server/member";
@@ -32,15 +33,10 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
   const q = (o: Record<string, string>) => `/saved?${new URLSearchParams({ ...(type !== "all" ? { type } : {}), ...(oldest ? { sort: "oldest" } : {}), ...o })}`;
 
   return (
-    <section className="page py-14 md:py-20">
-      <p className="label">
-        <Link href="/dashboard" className="hover:text-midnight">
-          Dashboard
-        </Link>{" "}
-        / Saved
-      </p>
-      <h1 className="mt-3 font-serif text-h1 text-midnight">Your library</h1>
-      <p className="mt-3 max-w-2xl text-ink-soft">Articles, working papers and briefs you saved. Only you can see this list.</p>
+    <section className="mx-auto w-full max-w-6xl px-4 py-8 md:px-8 md:py-10">
+      <AppPageHeader icon="bookmark" title="Your library">
+        Everything you saved to read later. Only you can see this list.
+      </AppPageHeader>
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-b border-cream-300 pb-4">
         <nav aria-label="Filter saved items" className="flex flex-wrap gap-2">
           {FILTERS.map((f) => (
@@ -69,7 +65,7 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
         <div className="mt-10 bg-cream-50 p-8">
           <p className="font-serif text-h3 text-midnight">{saved.length === 0 ? "Nothing saved yet" : "Nothing saved in this section"}</p>
           <p className="mt-2 max-w-xl text-ink-soft">Use the Save button on an article, working paper or brief to keep it here for later.</p>
-          <Link href="/articles" className="btn btn-primary mt-5 min-h-11">
+          <Link href="/dashboard/articles" className="btn btn-primary mt-5 min-h-11">
             Browse articles
           </Link>
         </div>
@@ -82,7 +78,7 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
                   {KIND_LABEL[p.kind]}
                   {p.category ? ` · ${p.category.name}` : ""} · Saved {new Date(s.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
                 </p>
-                <Link href={postUrl(p)} className="mt-1 block font-serif text-[1.35rem] leading-snug text-midnight hover:text-turquoise-ink">
+                <Link href={p.kind === "article" ? `/dashboard/articles/${p.slug}` : postUrl(p)} className="mt-1 block font-serif text-[1.35rem] leading-snug text-midnight hover:text-turquoise-ink">
                   {p.title}
                 </Link>
                 {p.summary && <p className="mt-2 line-clamp-2 text-ink-soft">{p.summary}</p>}

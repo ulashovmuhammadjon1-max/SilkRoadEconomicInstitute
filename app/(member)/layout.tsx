@@ -19,13 +19,13 @@ export default async function MemberLayout({ children }: { children: React.React
 
   const sections: NavSection[] = [
     { items: [{ href: "/dashboard", label: "Home", icon: "home" }] },
-    { title: "Read", items: [{ href: "/articles", label: "Articles", icon: "book" }] },
+    { title: "Read", items: [{ href: "/dashboard/articles", label: "Articles", icon: "book" }] },
     {
       title: "Programmes",
       items: [
-        { href: "/forum", label: "Research Forum", icon: "forum" },
+        { href: "/dashboard/forum", label: "Research Forum", icon: "forum" },
         { href: "/forum/my", label: "My submissions", icon: "doc" },
-        { href: "/competition", label: "Case Competition", icon: "trophy" },
+        { href: "/dashboard/competition", label: "Case Competition", icon: "trophy" },
       ],
     },
     {
