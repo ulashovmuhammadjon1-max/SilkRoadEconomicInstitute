@@ -25,7 +25,7 @@ export function TeamRow({ t }: { t: TeamInfo }) {
         <div className="min-w-0 flex-1">
           <p className="text-lg font-black">{t.name}</p>
           <p className="text-sm text-pop-muted">
-            Grade {t.grade} · registered {new Date(t.created_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
+            Grade {t.grade} · registered <time dateTime={new Date(t.created_at).toISOString()} suppressHydrationWarning>{new Date(t.created_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time>
             {t.email ? ` · ${t.email}` : ""}
           </p>
           <p className="mt-2 text-sm">

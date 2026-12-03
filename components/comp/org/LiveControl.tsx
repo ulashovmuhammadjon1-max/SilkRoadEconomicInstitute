@@ -114,7 +114,7 @@ export function LiveControl({ initial, titles }: { initial: AdminState; titles: 
               </div>
             )}
             {r.stage === "presentation" && r.presentationEndsAt && (
-              <p className="mt-3 text-sm font-semibold">Submissions close at {new Date(r.presentationEndsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
+              <p className="mt-3 text-sm font-semibold">Submissions close at <time suppressHydrationWarning>{new Date(r.presentationEndsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time></p>
             )}
             <div className="mt-4 flex flex-wrap gap-2">
               {r.stage === "locked" && <Act label="Unlock case" run={async () => { const x = await roundAction(r.round, "unlock"); refresh(); return x; }} />}

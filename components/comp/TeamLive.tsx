@@ -90,7 +90,7 @@ export function TeamLive({ initial, titles, isLeader }: { initial: TeamLiveState
                   </span>
                 </div>
                 <p className="mt-6 text-lg font-extrabold leading-snug">{r.stage === "locked" && r.status === "locked" ? "Locked until the previous case ends" : titles[r.round]}</p>
-                <p className="mt-2 text-sm text-white/75">{r.submittedAt ? `Submitted ${new Date(r.submittedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : STAGE_TEXT[r.stage]}</p>
+                <p className="mt-2 text-sm text-white/75" suppressHydrationWarning>{r.submittedAt ? `Submitted ${new Date(r.submittedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : STAGE_TEXT[r.stage]}</p>
               </>
             );
             return (
@@ -124,7 +124,7 @@ export function TeamLive({ initial, titles, isLeader }: { initial: TeamLiveState
             <li key={a.id} className="rounded-2xl bg-pop-cream p-4">
               <p className="font-extrabold">{a.title}</p>
               {a.body && <p className="mt-1 text-sm text-pop-muted">{a.body}</p>}
-              <p className="mt-2 text-xs font-semibold text-pop-muted">{new Date(a.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
+              <p className="mt-2 text-xs font-semibold text-pop-muted" suppressHydrationWarning>{new Date(a.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>
             </li>
           ))}
         </ul>
